@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 Goal Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Goals 2027">
+<meta name="theme-color" content="#263b4f">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday personal planner: calm, steady, never punitive
+   IDEA a slate-blue year planner: a bound weekly page plus a fold-out year chart
+   PICTURE the week's check-in board on the dashboard, the year Gantt below
+   COLOUR slate band #263b4f, white panels on blue-grey ground, sage for done, amber for milestones
+   TYPE Manrope display + Inter text
+   LAYOUT laptop: sidebar + two-column panels; phone: stacked, sticky tab strip, day rows */
+:root{--bg:#eef2f5;--panel:#fff;--panel2:#f6f8fa;--ink:#1c2834;--muted:#5d6d7c;--line:#d9e1e8;--band:#263b4f;--bandink:#f2f6f9;--blue:#3d6383;--blue2:#e3ecf3;--sage:#4f8a6c;--sage2:#e2f0e8;--amber:#b07a26;--amber2:#f8eedb;--rose:#a5525c;--rose2:#f6e4e6;--focus:#7fa6c6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11171d;--panel:#18212a;--panel2:#1d2832;--ink:#e3eaf0;--muted:#9aabb9;--line:#2c3a47;--band:#0c1319;--bandink:#e3eaf0;--blue:#8db4d4;--blue2:#22364a;--sage:#86c2a2;--sage2:#1d3529;--amber:#e0b062;--amber2:#3a2e17;--rose:#e0959d;--rose2:#3d2327;--focus:#5f89ab}}
+:root[data-theme=dark]{--bg:#11171d;--panel:#18212a;--panel2:#1d2832;--ink:#e3eaf0;--muted:#9aabb9;--line:#2c3a47;--band:#0c1319;--bandink:#e3eaf0;--blue:#8db4d4;--blue2:#22364a;--sage:#86c2a2;--sage2:#1d3529;--amber:#e0b062;--amber2:#3a2e17;--rose:#e0959d;--rose2:#3d2327;--focus:#5f89ab}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:Manrope,Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(30px,3.4vw,40px);line-height:1.05;text-wrap:balance}
+h3{font-size:18px;line-height:1.25;margin-bottom:4px}
+p{margin:0 0 8px}
+.app{max-width:1440px;margin:0 auto;min-height:100vh}
+.top{background:var(--band);color:var(--bandink);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px max(2.5vw,16px)}
+.top h1{font-size:24px;line-height:1.1}
+.top .sub{font-size:14px;opacity:.8;margin-top:3px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--bandink);padding:8px 12px;border-radius:8px;font-size:14px;min-height:38px;opacity:.8}
+.seg button.on{background:var(--bandink);color:var(--band);opacity:1;font-weight:600}
+.tb{border:1px solid rgba(255,255,255,.3);background:transparent;color:var(--bandink);border-radius:9px;padding:8px 12px;font-size:14px;min-height:40px}
+.tb:hover{background:rgba(255,255,255,.1)}
+.status{font-size:13px;border:0!important;padding:6px 4px!important;display:flex;align-items:center;gap:6px;opacity:.9}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--amber);display:inline-block}
+.status.ok i{background:#7fd1a5}
+.status.bad i{background:#f08a8a}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr)}
+nav{background:var(--panel2);border-right:1px solid var(--line);padding:16px 10px;position:sticky;top:0;align-self:start;height:100vh;overflow:auto}
+nav a{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:9px;color:var(--muted);text-decoration:none;font-size:15px;font-weight:500;min-height:44px}
+nav a:hover{background:var(--blue2);color:var(--ink)}
+nav a.on{background:var(--blue2);color:var(--blue);font-weight:700}
+nav a b{width:9px;height:9px;border-radius:3px;flex:none}
+main{padding:28px max(2.5vw,16px) 60px}
+.page{max-width:1140px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:20px}
+.intro{color:var(--muted);margin-top:8px;max-width:640px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+.card.tint{background:var(--panel2)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.g2>.card,.g2>div>.card:last-child{margin-bottom:0}
+.g2{margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat .l{font-size:14px;color:var(--muted);font-weight:600}
+.stat .v{font-family:Manrope,Inter,sans-serif;font-size:28px;font-weight:800;margin:2px 0;white-space:nowrap}
+.stat .c{font-size:13px;color:var(--muted)}
+.bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}
+.bar>span{display:block;height:100%;background:var(--blue);border-radius:9px}
+.bar.sage>span{background:var(--sage)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:4px 10px;font-size:13px;font-weight:600;background:var(--blue2);color:var(--blue);white-space:nowrap}
+.pill.sage{background:var(--sage2);color:var(--sage)}
+.pill.amber{background:var(--amber2);color:var(--amber)}
+.pill.rose{background:var(--rose2);color:var(--rose)}
+.pill.plain{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.muted{color:var(--muted)}
+.sm{font-size:14px;color:var(--muted)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hr{height:1px;background:var(--line);margin:16px 0}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+input[type=text],input[type=number],input[type=date],input[type=month],select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:10px 12px;font-size:16px;min-height:44px}
+textarea{min-height:90px;resize:vertical;display:block}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--blue);min-height:32px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
+.chk{display:flex;align-items:flex-start;gap:10px;padding:9px 0;font-size:15px;cursor:pointer;min-height:40px}
+.chk span{padding-top:1px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 14px;font-size:15px;min-height:44px;font-weight:500}
+.btn:hover{border-color:var(--focus)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--panel);font-weight:600}
+.btn.sm{min-height:36px;padding:6px 11px;font-size:14px}
+.btn.x{color:var(--rose)}
+.call{padding:12px 14px;border-radius:10px;background:var(--blue2);font-size:15px;margin:10px 0}
+.call.amber{background:var(--amber2)}
+.call.sage{background:var(--sage2)}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center;color:var(--muted);font-size:15px}
+.wk{display:flex;align-items:center;gap:6px}
+.wk select{width:auto;min-width:230px}
+.wk .btn{min-width:44px;padding:6px}
+/* week board */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.day{border:1px solid var(--line);border-radius:12px;padding:10px 8px;background:var(--panel2);display:flex;flex-direction:column;gap:6px}
+.day.today{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.day .dn{font-weight:700;font-size:14px}
+.day .dd{font-size:13px;color:var(--muted)}
+.tog{border:1px solid var(--line);background:var(--panel);border-radius:9px;min-height:44px;font-size:13px;font-weight:600;color:var(--muted);padding:4px;display:flex;align-items:center;justify-content:center;gap:5px}
+.tog::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid currentColor;flex:none}
+.tog.on{background:var(--sage2);border-color:var(--sage);color:var(--sage)}
+.tog.on::before{background:currentColor}
+.tog .s{display:none}
+.app:not(.ph) .days .tog{flex-direction:column;gap:3px;min-height:58px}
+.app:not(.ph) .days .tog .l{display:none}
+.app:not(.ph) .days .tog .s{display:inline}
+.tog.soul.on{background:var(--blue2);border-color:var(--blue);color:var(--blue)}
+.lst{display:flex;flex-direction:column;gap:8px}
+.it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--panel)}
+.it .grow{flex:1}
+.ms{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.ms:last-child{border-bottom:0}
+.ms .d{font-weight:700;font-size:14px;color:var(--amber);white-space:nowrap}
+.ms strong{display:block;font-size:15px}
+.ms span{font-size:14px;color:var(--muted)}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.q{border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--panel2)}
+.q.on{border-color:var(--blue);background:var(--blue2)}
+.q b{font-family:Manrope,sans-serif;font-size:16px}
+.q ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
+/* gantt */
+.gw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.gt{min-width:860px;padding:12px 14px 14px}
+.gr{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;min-height:46px;border-bottom:1px solid var(--line)}
+.gr:last-child{border-bottom:0}
+.gl{font-size:14px;font-weight:600;padding-right:10px}
+.gtr{position:relative;height:46px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100%/12))}
+.gm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;color:var(--muted);font-weight:600}
+.gm div{padding-left:6px}
+.gb{position:absolute;top:11px;height:24px;border-radius:7px;background:var(--blue2);color:var(--blue);font-size:13px;font-weight:600;line-height:24px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+.gb.done{background:var(--sage2);color:var(--sage)}
+.gb.now{background:var(--blue);color:var(--panel)}
+.gb.amber{background:var(--amber2);color:var(--amber)}
+.gb.cond{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.gb.off{background:transparent;border:1px solid var(--line);color:var(--muted);text-decoration:line-through}
+.gd{position:absolute;top:16px;width:13px;height:13px;transform:translateX(-50%) rotate(45deg);background:var(--amber);border-radius:2px}
+.gd.done{background:var(--sage)}
+.gdl{position:absolute;top:13px;font-size:13px;color:var(--muted);white-space:nowrap;transform:translateX(calc(-100% - 12px))}
+.gnow{position:absolute;top:0;bottom:0;width:2px;background:var(--rose);opacity:.7}
+/* books */
+.strip{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:4px 0 6px}
+.strip div{height:44px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.strip div i{position:absolute;left:0;bottom:0;right:0;background:var(--blue)}
+.strip div.done i{background:var(--sage)}
+.strip div span{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--ink);mix-blend-mode:normal}
+.stripm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;font-size:13px;color:var(--muted);text-align:center}
+.book{display:grid;grid-template-columns:40px minmax(0,1fr) 210px;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.book:last-child{border-bottom:0}
+.book.cur{background:linear-gradient(90deg,var(--blue2),transparent 70%);border-radius:10px;padding-left:8px;margin-left:-8px}
+.num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--blue2);color:var(--blue);font-weight:800;font-size:14px}
+.book.done .num{background:var(--sage2);color:var(--sage)}
+.bt{font-weight:700;font-size:16px}
+.bctl{display:flex;align-items:center;gap:8px}
+.bctl output{font-size:14px;color:var(--muted);width:42px;text-align:right;white-space:nowrap}
+.book details{margin-top:6px}
+.book summary{font-size:14px;color:var(--blue);cursor:pointer}
+.book details textarea{min-height:70px;margin-top:6px}
+/* weight */
+.fig{position:relative;height:260px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px Inter,sans-serif;fill:var(--muted)}
+.wentry{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.scrollist{max-height:320px;overflow:auto}
+/* marriage ribbon */
+.rib{display:grid;grid-template-columns:repeat(27,minmax(0,1fr));gap:4px}
+.rib div{aspect-ratio:1;border-radius:4px;background:var(--line);position:relative}
+.rib div.on{background:var(--sage)}
+.rib div.exp{background:var(--sage)}
+.rib div.exp::after{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--panel)}
+.rib div.sel{outline:2px solid var(--blue);outline-offset:1px}
+/* finance */
+.frow{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr) 90px 110px 44px;gap:10px;align-items:center;margin:8px 0}
+.frow .amt{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fhead{font-size:13px;color:var(--muted);font-weight:600}
+.drow{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr)) 44px;gap:8px;align-items:center;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* projects */
+.dset{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dset button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:8px 16px;min-height:44px;font-size:15px}
+.dset button.on{background:var(--blue);color:var(--panel);border-color:var(--blue);font-weight:600}
+.dset button.on[data-v=Stop]{background:var(--rose);border-color:var(--rose)}
+.dset button.on[data-v=Go]{background:var(--sage);border-color:var(--sage)}
+.dset button.on[data-v=Defer]{background:var(--amber);border-color:var(--amber)}
+.gate{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:var(--panel)}
+.gate.done{border-color:var(--sage)}
+.gate summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;list-style:none;min-height:36px}
+.gate summary::-webkit-details-marker{display:none}
+.gate summary b{font-size:16px}
+.gate textarea{min-height:70px}
+.wf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.wf label{border:1px solid var(--line);border-radius:11px;padding:12px;display:flex;gap:10px;cursor:pointer;background:var(--panel)}
+.wf label.on{border-color:var(--blue);background:var(--blue2)}
+.wf input{margin-top:3px;accent-color:var(--blue);width:18px;height:18px;flex:none}
+.cm{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cm:last-child{border-bottom:0}
+.cm.dim{opacity:.55}
+/* experiences */
+.eg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ec{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.ec.done{border-color:var(--sage);background:linear-gradient(var(--sage2),var(--panel) 60%)}
+.ec.now{box-shadow:inset 0 0 0 2px var(--blue)}
+.ec .mn{font-family:Manrope,sans-serif;font-weight:800;font-size:16px}
+.ec textarea{min-height:64px}
+.ec .chk{font-size:14px;padding:4px 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,12px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.dlg{position:fixed;inset:0;background:rgba(10,16,22,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:40}
+.dlg.show{display:flex}
+.dlg .card{max-width:640px;width:100%;margin:0}
+.dlg textarea{min-height:240px;font:13px ui-monospace,monospace}
+[hidden]{display:none!important}
+/* phone composition (auto under 760px, or forced by the Phone switch) */
+.ph.framed{max-width:440px;border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.08)}
+.ph .top{padding:14px 16px}
+.ph .top h1{font-size:21px}
+.ph .acts{width:100%}
+.ph .shell{display:block}
+.ph nav{height:auto;position:sticky;top:0;z-index:10;display:flex;overflow-x:auto;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line);scrollbar-width:none}
+.ph nav a{flex:none;padding:8px 12px}
+.ph main{padding:18px 14px 50px}
+.ph h2{font-size:30px}
+.ph .g2,.ph .qs,.ph .wf{grid-template-columns:minmax(0,1fr)}
+.ph .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ph .stat .v{font-size:24px}
+.ph .stats .stat:last-child:nth-child(odd){grid-column:1 / -1}
+.ph .card{padding:16px}
+.ph .wk{width:100%}
+.ph .wk select{flex:1;min-width:0}
+.ph .days{grid-template-columns:minmax(0,1fr)}
+.ph .day{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr);align-items:center;padding:8px 10px}
+.ph .day.one{grid-template-columns:64px minmax(0,1fr)}
+.ph .day .dd{grid-row:2;grid-column:1}
+.ph .day .dn{grid-column:1}
+.ph .day .tog{grid-row:1 / span 2}
+.ph .book{grid-template-columns:34px minmax(0,1fr)}
+.ph .book .bctl{grid-column:2;flex-wrap:wrap}
+.ph .wentry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.ph .wentry .btn{grid-column:span 2}
+.ph .rib{grid-template-columns:repeat(14,minmax(0,1fr))}
+.ph .frow{grid-template-columns:minmax(0,1fr) 110px 44px;row-gap:4px}
+.ph .frow .slider{grid-column:1 / -1;grid-row:2}
+.ph .frow .amt{grid-row:1;grid-column:2}
+.ph .fhead{display:none}
+.ph .drow{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--line)}
+.ph .drow input:first-child{grid-column:1 / -1}
+.ph .eg{grid-template-columns:minmax(0,1fr)}
+.ph .strip div{height:36px}
+.ph .strip div span,.ph .stripm{font-size:13px}
+.ph .stripm span:nth-child(even){visibility:hidden}
+@media (max-width:1000px){.app:not(.ph) .eg{grid-template-columns:repeat(2,minmax(0,1fr))}.app:not(.ph) .book{grid-template-columns:40px minmax(0,1fr) 170px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<header class="top">
+  <div><h1>2027 Goal Tracker</h1><div class="sub" id="subline">Small steady actions</div></div>
+  <div class="acts">
+    <button type="button" class="status tb" id="saveStatus" data-act="sync" aria-label="Sync settings"><i></i><span>Saving on this device</span></button>
+    <div class="seg" role="group" aria-label="Layout">
+      <button type="button" data-act="view" data-v="laptop" id="vLaptop">Laptop</button>
+      <button type="button" data-act="view" data-v="phone" id="vPhone">Phone</button>
+    </div>
+    <button type="button" class="tb" data-act="export" id="exportBtn">Export progress</button>
+    <button type="button" class="tb" data-act="import" id="importBtn">Import progress</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</header>
+<div class="shell">
+<nav id="nav" aria-label="Sections"></nav>
+<main><div class="page" id="page"></div></main>
+</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="card"><h3 id="dlgTitle">Your progress backup</h3><p class="sm">Downloads aren't allowed here. Copy this text and save it as a .json file, or paste it into the chat.</p><textarea id="dlgText" readonly></textarea><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn" data-act="dlgclose">Close</button><button type="button" class="btn pri" data-act="dlgcopy">Copy</button></div></div></div>
+<div class="dlg" id="ghdlg" role="dialog" aria-modal="true" aria-labelledby="ghTitle"><div class="card"><h3 id="ghTitle">Sync with GitHub</h3><p class="sm">Your progress is saved to <strong>progress.json</strong> in your private repo, so your phone and laptop stay in step. The token stays on this device only and is never included in exports.</p>
+<label class="f" for="ghOwner">GitHub account</label><input type="text" id="ghOwner" autocomplete="off" autocapitalize="off" spellcheck="false">
+<label class="f" for="ghRepo">Private data repo</label><input type="text" id="ghRepo" autocomplete="off" autocapitalize="off" spellcheck="false">
+<label class="f" for="ghToken">Access token</label><input type="password" id="ghToken" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+<div class="call" id="ghInfo">Not connected on this device.</div>
+<div class="row" style="justify-content:flex-end;margin-top:4px"><button type="button" class="btn x" data-act="ghoff">Disconnect this device</button><button type="button" class="btn" data-act="ghclose">Close</button><button type="button" class="btn" data-act="ghnow">Sync now</button><button type="button" class="btn pri" data-act="ghsave">Save and connect</button></div></div></div>
+<script>
+{
+"use strict";
+const KEY="goal-tracker-2027-v2",OLDKEY="goal-tracker-2027-v1";
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const MS=MONTHS.map(m=>m.slice(0,3));
+const FIRST=["The Mom Test","The Psychology of Money","Co-Intelligence","Captivate"];
+const TABS=[["dashboard","Dashboard","var(--blue)"],["mind","Mind","#6b8fb0"],["body","Body","var(--amber)"],["soul","Soul","#8a7bb5"],["marriage","Marriage","var(--rose)"],["finance","Finance","var(--sage)"],["projects","Projects","#4f7f9a"],["experiences","Experiences","#c08a5a"]];
+const GATES=[
+ {id:"demand",t:"Customer discovery",d:"Do plumbers, electricians, and HVAC shops have a real, frequent review problem they'd pay to fix?",items:["Talk with at least 10 trade business owners","Learn how they ask for reviews today, and what annoys them","Ask what they pay for now and what they'd pay to change it","Find 2–3 who'd try a pilot"]},
+ {id:"workflow",t:"Workflow choice",d:"Version 1 is either manual (tradesperson enters name and number, taps Send) or automatic (needs job, scheduling, invoicing or field-service integrations). These are different scopes.",items:["Decide whether v1 is manual send or automatic","If automatic: list which job-management tools target customers use","Write down exactly what v1 does and doesn't do"]},
+ {id:"compliance",t:"Compliance and platform rules",d:"A possible stop gate. These are questions to verify with authoritative sources, not legal advice.",items:["Verifiable customer consent before texting","Business SMS registration requirements (e.g. carrier/A2P registration)","Opt-out (STOP) handling and a suppression list","Google review policies on how reviews may be requested","Get guidance from an authoritative source or professional"]},
+ {id:"security",t:"Security and operations",d:"Customer phone numbers are sensitive. Each business's data must stay separate.",items:["Plan for customer-data security and per-business isolation","Check message delivery reliability and failure handling","Decide who handles support and how"]},
+ {id:"economics",t:"Pricing and economics",d:"Earlier pricing was $29/month or $249/year with a 14-day trial. Historical assumption only; revalidate.",items:["Revalidate pricing with real customer conversations","Estimate per-message and registration costs","Estimate support time per customer","Confirm a sustainable margin per customer"]}
+];
+const pad=n=>String(n).padStart(2,"0");
+const dk=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const pd=s=>new Date(s+"T12:00:00");
+const fmt=(d,o)=>new Intl.DateTimeFormat("en-US",o||{month:"short",day:"numeric"}).format(d);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n||0);
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const WEEKS=(()=>{const o=[];let c=new Date(2027,0,1,12);const last=new Date(2027,11,31,12);while(c<=last){const e=new Date(c);e.setDate(c.getDate()+(7-c.getDay())%7);const end=e>last?new Date(last):e;o.push({s:new Date(c),e:end});c=new Date(end);c.setDate(end.getDate()+1)}return o})();
+const today=new Date();today.setHours(12,0,0,0);
+const TODAY=dk(today);
+function todayWeek(){if(today<WEEKS[0].s)return 0;const i=WEEKS.findIndex(w=>today>=w.s&&today<=w.e);return i<0?WEEKS.length-1:i}
+
+function defaults(){return {version:2,updatedAt:0,view:"auto",week:null,
+ books:Array.from({length:12},(_,i)=>({title:FIRST[i]||"",progress:0,done:false,completedAt:"",note:""})),mindNotes:"",
+ daily:{},weekly:{},
+ weight:{min:"",max:"",entries:[],notes:""},
+ soul:{notes:"",andre:[]},
+ finance:{received:false,income:"",month:"",cats:[],debts:[],method:"avalanche",notes:""},
+ vouch:{decision:"Undecided",workflow:"",convos:"",customerNotes:"",notes:"",checks:{},gateNotes:{}},
+ exp:Array.from({length:12},()=>({title:"",date:"",note:"",shared:false})),expNotes:""}}
+function merge(d,s){if(Array.isArray(d))return Array.isArray(s)?s:d;if(d&&typeof d==="object"){const o={};const src=s&&typeof s==="object"&&!Array.isArray(s)?s:{};for(const k of new Set([...Object.keys(d),...Object.keys(src)]))o[k]=k in d?merge(d[k],src[k]):src[k];return o}return s===undefined||s===null?d:s}
+function fixLen(arr,make){const a=Array.isArray(arr)?arr.slice(0,12):[];while(a.length<12)a.push(make(a.length));return a}
+function migrate(raw){
+ const d=defaults();if(!raw||typeof raw!=="object")return d;
+ let s;
+ if(raw.version===1){const n=raw.notes||{},f=raw.finance||{},p=raw.project||{};
+  const daily={};Object.keys(raw.daily||{}).forEach(k=>{const v=raw.daily[k]||{};daily[k]={m:!!v.meditation,d:!!v.devotion}});
+  const weekly={};Object.keys(raw.weekly||{}).forEach(k=>{const v=raw.weekly[k]||{};weekly[k]={marriage:!!v.marriage,mNote:v.marriageNote||"",note:v.note||""}});
+  const checks={},gateNotes={};Object.keys(p.gates||{}).forEach(g=>{const v=p.gates[g]||{};gateNotes[g]=v.note||"";const G=GATES.find(x=>x.id===g);if(G&&v.done)G.items.forEach((_,i)=>checks[g+"."+i]=true)});
+  s={version:2,updatedAt:raw.updatedAt||1,view:raw.view==="phone"?"phone":"auto",week:Number.isFinite(raw.selectedWeek)?raw.selectedWeek:null,
+   books:(raw.books||[]).map(b=>({title:b.title||"",progress:Number(b.progress)||0,done:!!b.done,completedAt:b.completedAt||"",note:""})),mindNotes:n.mind||"",daily,weekly,
+   weight:{min:(raw.weightRange||{}).min||"",max:(raw.weightRange||{}).max||"",entries:(raw.weights||[]).map(w=>({id:w.id||uid(),date:w.date,lb:w.weight})),notes:n.body||""},
+   soul:{notes:n.soul||"",andre:(n.andreHistory||[]).map(a=>({id:uid(),date:a.date||"",title:a.title||"",note:a.note||"",ride:""}))},
+   finance:{received:!!f.received,income:f.income||"",month:f.month||"",cats:(f.categories||[]).map(c=>({id:uid(),name:c.name||"",planned:c.amount||"",actual:""})),debts:(f.debts||[]).map(x=>({id:uid(),name:x.name||"",balance:x.balance||"",apr:x.apr||"",min:"",payment:x.payment||""})),method:"avalanche",notes:f.notes||""},
+   vouch:{decision:p.decision||"Undecided",workflow:"",convos:p.conversations||"",customerNotes:p.customerNotes||"",notes:p.notes||"",checks,gateNotes},
+   exp:(raw.experiences||[]).map(x=>({title:x.title||"",date:x.date||"",note:x.note||"",shared:!!x.withWife})),expNotes:n.experience||""};
+ } else s=raw;
+ const o=merge(d,JSON.parse(JSON.stringify(s)));
+ o.books=fixLen(o.books,i=>defaults().books[i]).map((b,i)=>merge(defaults().books[i],b));
+ FIRST.forEach((t,i)=>o.books[i].title=t);
+ o.exp=fixLen(o.exp,()=>defaults().exp[0]).map(x=>merge(defaults().exp[0],x));
+ o.version=2;return o}
+
+let S=defaults(),storeOK=true,remote="none",tab="dashboard";
+try{const raw=localStorage.getItem(KEY)||localStorage.getItem(OLDKEY);if(raw)S=migrate(JSON.parse(raw))}catch(e){storeOK=false}
+const $=id=>document.getElementById(id);
+const GHKEY="goal-tracker-2027-github";
+let GH=null;try{GH=JSON.parse(localStorage.getItem(GHKEY))}catch(e){}
+let ghSha=null,ghBusy=false,ghAgain=false,ghT=null,sync="off",syncErr="",lastSync=null,pendingRemote=null;
+function status(){const el=$("saveStatus");let cls="",txt;
+ if(GH&&sync==="syncing"){txt="Syncing…"}
+ else if(GH&&sync==="ok"){cls="ok";txt="Synced "+(lastSync?fmt(lastSync,{hour:"numeric",minute:"2-digit"}):"")}
+ else if(GH&&sync==="error"){cls="bad";txt="Sync problem · tap to fix"}
+ else if(GH){txt="Sync connected"}
+ else if(storeOK){txt="This device only · set up sync"}
+ else{cls="bad";txt="Not saving · use Export"}
+ el.className="status tb "+cls;el.querySelector("span").textContent=txt;
+ const info=$("ghInfo");if(info)info.textContent=!GH?"Not connected on this device.":sync==="error"?"Problem: "+syncErr:sync==="ok"?"Connected. Last synced "+(lastSync?fmt(lastSync,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"")+".":"Connected."}
+let toastT;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),1900)}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
+function persistLocal(){saveLocal();status()}
+function persist(){S.updatedAt=Date.now();saveLocal();status();if(GH){clearTimeout(ghT);ghT=setTimeout(syncNow,2500)}}
+const b64e=t=>btoa(unescape(encodeURIComponent(t)));
+const b64d=t=>decodeURIComponent(escape(atob(String(t).replace(/\s/g,""))));
+function ghFetch(method,body){return fetch("https://api.github.com/repos/"+encodeURIComponent(GH.owner)+"/"+encodeURIComponent(GH.repo)+"/contents/progress.json",{method,cache:"no-store",headers:Object.assign({"Accept":"application/vnd.github+json","Authorization":"Bearer "+GH.token,"X-GitHub-Api-Version":"2022-11-28"},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined})}
+function ghErr(r){const m={401:"GitHub rejected the token. It may be mistyped or expired.",403:"The token can't write to this repo. It needs Contents: Read and write.",404:"Repo not found, or the token doesn't have access to it."}[r.status];return new Error(m||"GitHub error "+r.status)}
+async function ghPull(){const r=await ghFetch("GET");if(r.status===404){ghSha=null;return {missing:true}}if(!r.ok)throw ghErr(r);const j=await r.json();ghSha=j.sha;return {state:JSON.parse(b64d(j.content))}}
+async function ghPush(retry){const r=await ghFetch("PUT",Object.assign({message:"Update progress",content:b64e(JSON.stringify(S))},ghSha?{sha:ghSha}:{}));
+ if((r.status===409||r.status===422)&&!retry){const p=await ghPull();if(p.state&&(p.state.updatedAt||0)>S.updatedAt){takeRemote(p.state);return}return ghPush(true)}
+ if(!r.ok)throw ghErr(r);const j=await r.json();ghSha=j.content&&j.content.sha}
+function takeRemote(st){if(editing()){pendingRemote=st;return}applyRemote(st)}
+function applyRemote(st){const keep={view:S.view,week:S.week};S=migrate(st);Object.assign(S,keep);saveLocal();render()}
+function editing(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&a.type!=="range"&&!a.closest("#ghdlg")}
+async function syncNow(){if(!GH)return;if(ghBusy){ghAgain=true;return}ghBusy=true;clearTimeout(ghT);sync="syncing";status();
+ try{const p=await ghPull();const ru=p.state?(p.state.updatedAt||0):-1;
+  if(p.state&&ru>S.updatedAt)takeRemote(p.state);else if(p.missing||ru<S.updatedAt)await ghPush(false);
+  sync="ok";syncErr="";lastSync=new Date()}
+ catch(e){sync="error";syncErr=(e&&e.message)||"Couldn't reach GitHub. Check your connection."}
+ ghBusy=false;status();if(ghAgain){ghAgain=false;syncNow()}}
+document.addEventListener("focusout",()=>setTimeout(()=>{if(pendingRemote&&!editing()){const p=pendingRemote;pendingRemote=null;applyRemote(p)}},50));
+document.addEventListener("visibilitychange",()=>{if(GH)syncNow()});
+window.addEventListener("focus",()=>{if(GH&&!ghBusy)syncNow()});
+function openSync(){$("ghOwner").value=GH?GH.owner:"wellgloryllc-collab";$("ghRepo").value=GH?GH.repo:"goal-tracker-2027-data";$("ghToken").value=GH?GH.token:"";status();$("ghdlg").classList.add("show")}
+
+/* helpers */
+const wi=()=>{const n=S.week==null?todayWeek():Number(S.week);return Math.max(0,Math.min(WEEKS.length-1,n||0))};
+const W=()=>WEEKS[wi()];
+const days=w=>{const o=[];const d=new Date(w.s);while(d<=w.e){o.push(new Date(d));d.setDate(d.getDate()+1)}return o};
+const wlabel=w=>fmt(w.s)+" – "+fmt(w.e);
+const quarter=w=>"Q"+(Math.floor(w.s.getMonth()/3)+1);
+const dailyOf=k=>S.daily[k]||{m:false,d:false};
+const weekly=i=>S.weekly["w"+i]||(S.weekly["w"+i]={marriage:false,mNote:"",note:""});
+const wc=(w,t)=>days(w).filter(d=>dailyOf(dk(d))[t]).length;
+const yearCount=t=>Object.keys(S.daily).filter(k=>S.daily[k][t]&&k.startsWith("2027")).length;
+const expInWeek=i=>{const w=WEEKS[i],a=dk(w.s),b=dk(w.e);return S.exp.find(x=>x.shared&&x.title&&x.date&&x.date>=a&&x.date<=b)};
+const marriedWeek=i=>!!((S.weekly["w"+i]&&S.weekly["w"+i].marriage)||expInWeek(i));
+const marriageCount=()=>WEEKS.filter((_,i)=>marriedWeek(i)).length;
+const expDone=()=>S.exp.filter(x=>x.title&&x.date).length;
+const booksDone=()=>S.books.filter(b=>b.done).length;
+const locked=i=>(i>0&&i<4&&!S.books[i-1].done);
+const curBook=()=>S.books.findIndex((b,i)=>!b.done&&!locked(i)&&String(b.title).trim());
+const gateDone=g=>g.items.every((_,i)=>S.vouch.checks[g.id+"."+i]);
+const gatesDone=()=>GATES.filter(gateDone).length;
+const latestWeight=()=>S.weight.entries.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
+const weekOpts=()=>WEEKS.map((w,i)=>'<option value="'+i+'"'+(i===wi()?" selected":"")+'>Week '+(i+1)+' · '+wlabel(w)+'</option>').join("");
+const weekCtl=id=>'<div class="wk"><button type="button" class="btn" data-act="wk" data-d="-1" aria-label="Previous week">‹</button><select id="'+id+'" data-act="wksel" aria-label="Week">'+weekOpts()+'</select><button type="button" class="btn" data-act="wk" data-d="1" aria-label="Next week">›</button><button type="button" class="btn sm" data-act="wknow">This week</button></div>';
+const bar=(p,cls)=>'<div class="bar '+(cls||"")+'"><span style="width:'+Math.max(0,Math.min(100,Math.round(p*100)))+'%"></span></div>';
+const stat=(l,v,c,p,cls)=>'<div class="stat"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="c">'+c+'</div>'+bar(p,cls)+'</div>';
+function dayBoard(types){const w=W();return '<div class="days">'+days(w).map(d=>{const k=dk(d),v=dailyOf(k);return '<div class="day'+(k===TODAY?" today":"")+(types.length===1?" one":"")+'"><div class="dn">'+fmt(d,{weekday:"short"})+'</div><div class="dd">'+fmt(d,{month:"numeric",day:"numeric"})+'</div>'+types.map(t=>'<button type="button" class="tog'+(t==="d"?" soul":"")+(v[t]?" on":"")+'" data-act="day" data-k="'+k+'" data-t="'+t+'" aria-pressed="'+!!v[t]+'">'+'<span class="l">'+(t==="m"?"Headspace":"Devotion")+'</span><span class="s">'+(types.length===1?"Done":t==="m"?"Mind":"Soul")+'</span></button>').join("")+'</div>'}).join("")+'</div>'}
+
+/* milestones */
+function milestones(){const L=[];
+ L.push({d:"2027-01-02",t:"Rocket Money data checkpoint",s:"Share the data here, then build the budget and debt plan.",done:S.finance.received});
+ S.books.forEach((b,i)=>L.push({d:dk(new Date(2027,i+1,0,12)),t:"Book "+(i+1)+": "+(b.title||"choose a title"),s:MONTHS[i]+" target. Unfinished reading carries forward.",done:b.done}));
+ L.push({d:"2027-03-31",t:"Vouch go / defer / stop decision",s:gatesDone()+" of 5 gates checked.",done:S.vouch.decision!=="Undecided"});
+ [3,6,9,12].forEach((m,qi)=>{const a=dk(new Date(2027,m-3,1,12)),z=dk(new Date(2027,m,0,12));L.push({d:z,t:"Q"+(qi+1)+" weight maintenance review",s:"Look at the trend, not single days.",done:S.weight.entries.some(e=>e.date>=a&&e.date<=z)})});
+ S.exp.forEach((x,i)=>L.push({d:dk(new Date(2027,i+1,0,12)),t:MONTHS[i]+" new experience",s:"One new activity, place, or experience.",done:!!(x.title&&x.date)}));
+ if(S.vouch.decision==="Go")L.push({d:"2027-12-31",t:"Vouch: first paying customer",s:"Year-end target, since Q1 cleared.",done:false});
+ return L.sort((a,b)=>a.d.localeCompare(b.d))}
+
+/* ---------- pages ---------- */
+function pDashboard(){const w=W(),i=wi(),wk=weekly(i),n=days(w).length,cb=curBook(),lw=latestWeight(),exm=S.exp[w.s.getMonth()];
+ const shared=expInWeek(i),q=quarter(w),dec=S.vouch.decision;
+ const next=milestones().filter(m=>!m.done&&m.d>=dk(w.s)).slice(0,4);
+ const Q=[["Q1","Baseline and decide",["Jan 2 Rocket Money review","Budget and debt plan","Vouch go / defer / stop","Books 1–3"]],["Q2","Build the rhythm",["Books 4–6","Vouch test only if Go","Weight review"]],["Q3","Keep going",["Books 7–9","Pursue first customer if Go","Weight review"]],["Q4","Finish and review",["Books 10–12","First paying customer by Dec 31 if Go","Year review"]]];
+ return '<div class="head"><div><h2>Week '+(i+1)+' · '+wlabel(w)+'</h2><p class="intro">'+q+' 2027. Your workout plan is kept in its own tracker.</p></div>'+weekCtl("weekSelect")+'</div>'+
+ '<div class="stats">'+
+  stat("Books",booksDone()+" / 12",cb>=0?"Now: "+esc(S.books[cb].title):"Add the next title",booksDone()/12,"sage")+
+  stat("Headspace",wc(w,"m")+" / "+n,plural(yearCount("m"),"day")+" this year",wc(w,"m")/n,"sage")+
+  stat("Devotion",wc(w,"d")+" / "+n,plural(yearCount("d"),"day")+" this year",wc(w,"d")/n)+
+  stat("Marriage",marriageCount()+" wks","Weeks with quality time",marriageCount()/WEEKS.length)+
+  stat("Experiences",expDone()+" / 12","One new thing a month",expDone()/12,"sage")+'</div>'+
+ '<div class="g2"><div class="card"><div class="row"><div><h3>Daily check-ins</h3><p class="sm">Tap to mark done. No streaks, no penalties.</p></div><span class="pill">Headspace · 10 min</span></div>'+dayBoard(["m","d"])+'<p class="sm" style="margin-top:10px">Mind = Headspace 10 min · Soul = devotion</p><label class="f" for="weeklyNote">Weekly note</label><textarea id="weeklyNote" data-bind="weekly.w'+i+'.note" placeholder="What went well? What needs adjusting?">'+esc(wk.note)+'</textarea></div>'+
+ '<div class="card"><div class="row"><h3>This week</h3><span class="pill">'+q+'</span></div><div class="lst" style="margin-top:8px">'+
+  '<div class="it"><span>Marriage quality time</span><span class="pill '+(marriedWeek(i)?"sage":"plain")+'">'+(marriedWeek(i)?(shared&&!wk.marriage?"Done · shared experience":"Done"):"Not yet")+'</span></div>'+
+  '<div class="it"><span>Latest weight</span><span class="pill plain">'+(lw?esc(lw.lb)+" lb · "+esc(fmt(pd(lw.date))):"No entry yet")+'</span></div>'+
+  '<div class="it"><span>Finance setup</span><span class="pill '+(S.finance.received?"sage":"amber")+'">'+(S.finance.received?"Data received":"Jan 2 checkpoint")+'</span></div>'+
+  '<div class="it"><span>Vouch Q1 gate</span><span class="pill '+(dec==="Go"?"sage":dec==="Stop"?"rose":"amber")+'">'+esc(dec)+' · '+gatesDone()+'/5</span></div>'+
+  '<div class="it"><span>'+MONTHS[w.s.getMonth()]+' experience</span><span class="pill '+(exm.title&&exm.date?"sage":"plain")+'">'+(exm.title&&exm.date?esc(exm.title):"Not yet")+'</span></div></div></div></div>'+
+ '<div class="g2"><div class="card"><h3>Next milestones</h3>'+(next.length?next.map(m=>'<div class="ms"><div class="d">'+fmt(pd(m.d))+'</div><div><strong>'+esc(m.t)+'</strong><span>'+esc(m.s)+'</span></div></div>').join(""):'<div class="empty">Nothing pending from this week on.</div>')+'</div>'+
+ '<div class="card"><h3>Quarter map</h3><div class="qs" style="margin-top:8px">'+Q.map(x=>'<div class="q'+(x[0]===q?" on":"")+'"><b>'+x[0]+'</b> · '+x[1]+'<ul>'+x[2].map(t=>"<li>"+t+"</li>").join("")+'</ul></div>').join("")+'</div></div></div>'+
+ '<div class="card"><div class="row"><div><h3>2027 timeline</h3><p class="sm">Annual and quarterly milestones only. Daily habits stay in the weekly check-in. The red line marks the selected week.</p></div><span class="pill">Jan – Dec</span></div><div class="gw" style="margin-top:12px">'+gantt()+'</div><p class="sm" style="margin-top:10px">Dashed bars are conditional: Vouch steps after Q1 depend on a Go decision; finance targets after Jan 2 are set once the Rocket Money data is reviewed.</p></div>'}
+function gantt(){const cb=curBook(),dec=S.vouch.decision;
+ const yf=d=>{const t=pd(d);return (t-new Date(2027,0,1,12))/(new Date(2028,0,1,12)-new Date(2027,0,1,12))};
+ const B=(s,e,l,c,tt)=>'<div class="gb '+c+'" style="left:calc('+(s/12*100)+'% + 2px);width:calc('+((e-s)/12*100)+'% - 4px)" title="'+esc(tt||l)+'">'+esc(l)+'</div>';
+ const D=(d,l,c)=>{const x=yf(d)*100;return '<div class="gd '+(c||"")+'" style="left:'+x+'%" title="'+esc(l)+'"></div><div class="gdl" style="left:'+x+'%">'+esc(l)+'</div>'};
+ const row=(l,inner)=>'<div class="gr"><div class="gl">'+l+'</div><div class="gtr">'+inner+'<div class="gnow" style="left:'+(yf(dk(W().s))*100)+'%"></div></div></div>';
+ const vc=dec==="Go"?"":dec==="Undecided"?"cond":"off";
+ return '<div class="gt"><div class="gr"><div></div><div class="gm">'+MS.map(m=>"<div>"+m+"</div>").join("")+'</div></div>'+
+ row("Reading · 12 books",S.books.map((b,i)=>B(i,i+1,b.title?(i+1)+". "+b.title.replace(/^The /,""):"Book "+(i+1),b.done?"done":i===cb?"now":"",b.title||"Title not chosen")).join(""))+
+ row("Body · weight",["03-31","06-30","09-30","12-31"].map((d,i)=>D("2027-"+d,"Q"+(i+1)+" review")).join(""))+
+ row("Finance",B(0,2,S.finance.received?"Data in · build plan":"Jan 2 data → budget + debt plan","amber")+B(2,12,"Monthly check-ins · targets set after data review","cond"))+
+ row("Vouch",B(0,3,"Q1 go / defer / stop: "+dec,dec==="Undecided"?"amber":dec==="Go"?"done":"off")+B(3,6,dec==="Go"?"Test a narrow offer":"Test · only if Go",vc)+B(6,12,dec==="Go"?"Pursue first paying customer by Dec 31":"First paying customer · only if Go",vc))+'</div>'}
+
+function pMind(){const cb=curBook(),now2027=today.getFullYear()===2027;
+ const list=S.books.map((b,i)=>{const lk=locked(i),nt=i>=4&&!String(b.title).trim(),dis=lk||nt||b.done;
+  let st;if(b.done)st='<span class="pill sage">Done'+(b.completedAt?" · "+esc(fmt(pd(b.completedAt))):"")+'</span>';else if(lk)st='<span class="pill plain">After book '+i+'</span>';else if(nt)st='<span class="pill plain">Choose a title</span>';else if(i===cb){const late=now2027&&today>new Date(2027,i+1,0,12);st='<span class="pill">'+(late?"Carrying forward, no rush":b.progress>0?"Reading now":"Up next")+'</span>'}else st='<span class="pill plain">Queued</span>';
+  return '<div class="book'+(b.done?" done":"")+(i===cb?" cur":"")+'"><div class="num">'+(i+1)+'</div><div>'+(i<4?'<div class="bt">'+esc(b.title)+'</div>':'<input type="text" id="bookTitle'+i+'" data-bind="books.'+i+'.title" data-rr="1" value="'+esc(b.title)+'" placeholder="Choose book '+(i+1)+'" aria-label="Book '+(i+1)+' title">')+'<div class="row" style="justify-content:flex-start;margin-top:6px"><span class="sm">'+MONTHS[i]+' target'+(i<4?" · required order":"")+'</span>'+st+'</div><details><summary>Notes on this book</summary><textarea data-bind="books.'+i+'.note" placeholder="Ideas to apply, quotes, takeaways">'+esc(b.note)+'</textarea></details></div>'+
+  '<div class="bctl"><input type="range" min="0" max="100" step="5" id="bookProg'+i+'" data-act="prog" data-i="'+i+'" value="'+(b.done?100:b.progress)+'" '+(dis?"disabled":"")+' aria-label="Progress"><output>'+(b.done?100:b.progress)+'%</output>'+(b.done?'<button type="button" class="btn sm" data-act="reopen" data-i="'+i+'">Reopen</button>':'<button type="button" class="btn sm" data-act="bookdone" data-i="'+i+'" '+(lk||nt?"disabled":"")+'>Done</button>')+'</div></div>'}).join("");
+ const w=W(),n=days(w).length;
+ return '<div class="head"><div><h2>Mind</h2><p class="intro">Aim for twelve books, about one a month. The first four stay in order. A book that runs long simply carries forward.</p></div><span class="pill sage">'+booksDone()+' of 12 books</span></div>'+
+ '<div class="card"><h3>Year of reading</h3><div class="strip">'+S.books.map((b,i)=>'<div class="'+(b.done?"done":"")+'" title="'+esc(b.title||"Book "+(i+1))+'"><i style="height:'+(b.done?100:b.progress)+'%"></i><span>'+(i+1)+'</span></div>').join("")+'</div><div class="stripm">'+MS.map(m=>"<span>"+m+"</span>").join("")+'</div></div>'+
+ '<div class="g2"><div class="card"><h3>Reading queue</h3><p class="sm">Drag the slider as you go, or tap Done. Reopen if you marked one by mistake.</p>'+list+'</div><div>'+
+ '<div class="card"><div class="row"><div><h3>Headspace</h3><p class="sm">10 minutes, every day. Same check-ins as the Dashboard.</p></div><span class="pill sage">'+wc(w,"m")+' / '+n+' this week</span></div><div style="margin:10px 0">'+weekCtl("mindWeek")+'</div>'+dayBoard(["m"])+'<p class="sm" style="margin-top:10px">'+plural(yearCount("m"),"session")+' logged in 2027.</p></div>'+
+ '<div class="card"><h3>Reading notes</h3><p class="sm">Ideas to apply, not just pages finished.</p><textarea id="mindNotes" data-bind="mindNotes" placeholder="What are you taking from what you read?">'+esc(S.mindNotes)+'</textarea></div></div></div>'}
+
+function pBody(){const mn=num(S.weight.min),mx=num(S.weight.max),es=S.weight.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));const lw=es[es.length-1],fw=es[0];
+ const inR=lw&&mn!=null&&mx!=null?(lw.lb>=mn&&lw.lb<=mx):null;
+ return '<div class="head"><div><h2>Body</h2><p class="intro">Weight maintenance and trend only.</p></div><span class="pill amber">Workout plan kept separately</span></div>'+
+ '<div class="call amber" style="margin-top:0;margin-bottom:16px">Your workout plan lives in its own tracker. This tab doesn\'t track workouts or sessions.</div>'+
+ '<div class="g2"><div class="card"><h3>Maintenance range</h3><p class="sm">Optional. Set it when you\'ve chosen a range that makes sense for you.</p><div class="g2" style="margin-bottom:0"><div><label class="f" for="wMin">Low end (lb)</label><input type="number" id="wMin" min="0" step="0.1" value="'+esc(S.weight.min)+'" placeholder="Not set"></div><div><label class="f" for="wMax">High end (lb)</label><input type="number" id="wMax" min="0" step="0.1" value="'+esc(S.weight.max)+'" placeholder="Not set"></div></div><div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-act="range">Save range</button><button type="button" class="btn" data-act="rangeclear">Clear</button></div><div class="call">'+(mn!=null&&mx!=null?"Range: "+mn+"–"+mx+" lb":"Range not set")+'</div></div>'+
+ '<div class="card"><h3>Add a weigh-in</h3><p class="sm">Weekly is plenty to see a trend.</p><div class="wentry"><div><label class="f" for="wDate">Date</label><input type="date" id="wDate" value="'+TODAY+'"></div><div><label class="f" for="wVal">Weight (lb)</label><input type="number" id="wVal" min="0" step="0.1" placeholder="e.g. 182.4"></div><button type="button" class="btn pri" data-act="addw" id="addWeight">Add</button></div>'+
+ (lw?'<div class="lst" style="margin-top:14px"><div class="it"><span>Latest</span><strong>'+esc(lw.lb)+' lb</strong></div><div class="it"><span>Change since first entry</span><strong>'+(es.length>1?((lw.lb-fw.lb>0?"+":"")+(lw.lb-fw.lb).toFixed(1)+" lb"):"—")+'</strong></div>'+(inR!=null?'<div class="it"><span>Range</span><span class="pill '+(inR?"sage":"amber")+'">'+(inR?"In range":"Outside range")+'</span></div>':"")+'</div>':"")+'</div></div>'+
+ '<div class="card"><div class="row"><div><h3>Weight trend</h3><p class="sm">Entries over time, with your range shaded if set.</p></div><span class="pill plain">'+es.length+' entr'+(es.length===1?"y":"ies")+'</span></div>'+(es.length?'<div class="fig" id="wfig"><svg id="wsvg" role="img" aria-label="Weight trend"></svg></div>':'<div class="empty" style="margin-top:10px">Add a weigh-in to start the chart.</div>')+
+ '<div class="lst scrollist" style="margin-top:12px">'+es.slice().reverse().map(e=>'<div class="it"><span class="grow">'+esc(fmt(pd(e.date),{weekday:"short",month:"short",day:"numeric"}))+'</span><strong>'+esc(e.lb)+' lb</strong><button type="button" class="btn sm x" data-act="delw" data-id="'+esc(e.id)+'">Remove</button></div>').join("")+'</div></div>'+
+ '<div class="card"><h3>Body notes</h3><textarea id="bodyNotes" data-bind="weight.notes" placeholder="Energy, sleep, observations">'+esc(S.weight.notes)+'</textarea></div>'}
+function drawWeight(){const s=$("wsvg");if(!s)return;const es=S.weight.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));const Wd=s.clientWidth,H=s.clientHeight;if(!Wd||!es.length)return;
+ const v=es.map(e=>Number(e.lb)),mn=num(S.weight.min),mx=num(S.weight.max);let lo=Math.min(...v),hi=Math.max(...v);if(mn!=null)lo=Math.min(lo,mn);if(mx!=null)hi=Math.max(hi,mx);if(hi-lo<2){hi+=1;lo-=1}const p=(hi-lo)*.12;lo-=p;hi+=p;
+ const L=48,R=14,T=14,B=30,pw=Wd-L-R,ph=H-T-B;const t0=pd(es[0].date).getTime(),t1=pd(es[es.length-1].date).getTime();
+ const x=e=>es.length===1?L+pw/2:L+(pd(e.date).getTime()-t0)/(t1-t0||1)*pw,y=val=>T+(hi-val)/(hi-lo)*ph;
+ let g="";if(mn!=null&&mx!=null)g+='<rect x="'+L+'" y="'+y(mx)+'" width="'+pw+'" height="'+Math.max(0,y(mn)-y(mx))+'" fill="var(--sage2)"/>';
+ for(let i=0;i<4;i++){const val=lo+(hi-lo)*(i+.5)/4;g+='<line x1="'+L+'" x2="'+(Wd-R)+'" y1="'+y(val)+'" y2="'+y(val)+'" stroke="var(--line)"/><text x="'+(L-8)+'" y="'+(y(val)+4)+'" text-anchor="end">'+val.toFixed(0)+'</text>'}
+ if(es.length>1)g+='<polyline fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="'+es.map(e=>x(e)+","+y(e.lb)).join(" ")+'"/>';
+ const step=Math.max(1,Math.ceil(es.length/(Wd<520?4:8)));
+ es.forEach((e,i)=>{g+='<circle cx="'+x(e)+'" cy="'+y(e.lb)+'" r="4.5" fill="var(--blue)"><title>'+esc(e.date)+": "+esc(e.lb)+' lb</title></circle>';if(i%step===0||i===es.length-1)g+='<text x="'+x(e)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(fmt(pd(e.date),{month:"numeric",day:"numeric"}))+'</text>'});
+ s.innerHTML=g}
+const ro=new ResizeObserver(()=>drawWeight());
+
+function pSoul(){const w=W(),n=days(w).length,A=S.soul.andre.slice().reverse();
+ return '<div class="head"><div><h2>Soul</h2><p class="intro">One intentional devotional practice every day, seven days a week. Bible app listening, Scripture, prayer, or reflection all count.</p></div><span class="pill">'+wc(w,"d")+' / '+n+' this week</span></div>'+
+ '<div class="card"><div class="row"><div><h3>Daily devotion</h3><p class="sm">Week '+(wi()+1)+' · '+wlabel(w)+' · '+plural(yearCount("d"),"day")+' in 2027</p></div>'+weekCtl("soulWeek")+'</div><div style="margin-top:12px">'+dayBoard(["d"])+'</div></div>'+
+ '<div class="g2"><div class="card"><div class="row"><h3>Andre Rabe listening</h3><span class="pill plain">Optional</span></div><p class="sm">An option for the commute (about 50 minutes each way, 5 days a week). Morning or afternoon ride. No quota to finish his videos.</p>'+
+ '<label class="f" for="aRide">Ride</label><select id="aRide"><option value="">Not specified</option><option>Morning ride</option><option>Afternoon ride</option><option>Other time</option></select>'+
+ '<label class="f" for="aTitle">Video or teaching</label><input type="text" id="aTitle" placeholder="What did you listen to?"><label class="f" for="aNote">Reflection</label><textarea id="aNote" placeholder="A thought to carry with you"></textarea><button type="button" class="btn pri" style="margin-top:12px" data-act="andre">Save reflection</button>'+
+ '<div class="lst scrollist" style="margin-top:14px">'+(A.length?A.map(a=>'<div class="it"><span class="grow"><strong>'+esc(a.title||"Reflection")+'</strong><br><span class="sm">'+esc(fmt(pd(a.date)))+(a.ride?" · "+esc(a.ride):"")+'</span>'+(a.note?'<br><span>'+esc(a.note)+'</span>':"")+'</span><button type="button" class="btn sm x" data-act="dela" data-id="'+esc(a.id)+'">Remove</button></div>').join(""):'<div class="empty">No reflections yet. Listening is optional.</div>')+'</div></div>'+
+ '<div class="card"><h3>What this practice means to me</h3><p class="sm">Keep it personal and simple. Change it any time.</p><textarea id="soulNotes" data-bind="soul.notes" style="min-height:200px" placeholder="A short intention for this part of your life">'+esc(S.soul.notes)+'</textarea></div></div>'}
+
+function pMarriage(){const i=wi(),wk=weekly(i),sh=expInWeek(i);
+ const hist=WEEKS.map((w,k)=>({k,w,x:S.weekly["w"+k],e:expInWeek(k)})).filter(o=>(o.x&&(o.x.marriage||o.x.mNote))||o.e).reverse().slice(0,10);
+ return '<div class="head"><div><h2>Marriage</h2><p class="intro">Protect one intentional quality-time block each week. Be present, do more together, make memories.</p></div><span class="pill '+(marriedWeek(i)?"sage":"plain")+'">'+(marriedWeek(i)?"1":"0")+' / 1 this week</span></div>'+
+ '<div class="g2"><div class="card"><div class="row"><h3>Week '+(i+1)+' · '+wlabel(W())+'</h3></div><div style="margin:10px 0">'+weekCtl("marWeek")+'</div>'+
+ '<label class="chk"><input type="checkbox" id="marCheck" data-bind="weekly.w'+i+'.marriage" data-rr="1" '+(wk.marriage?"checked":"")+'><span>We had intentional quality time this week</span></label>'+
+ (sh?'<div class="call sage">Counts this week through your shared experience: '+esc(sh.title)+'. It is only counted once.</div>':"")+
+ '<label class="f" for="marNote">What did you do, or want to remember?</label><textarea id="marNote" data-bind="weekly.w'+i+'.mNote" placeholder="A conversation, meal, walk, outing, or small moment">'+esc(wk.mNote)+'</textarea><p class="sm" style="margin-top:8px">Saves as you type.</p></div>'+
+ '<div class="card"><h3>'+marriageCount()+' of '+WEEKS.length+' weeks</h3><p class="sm">Each square is a week. Filled: quality time. Ring: counted through a shared experience. No perfect streak required.</p><div class="rib" style="margin-top:10px">'+WEEKS.map((w,k)=>{const x=S.weekly["w"+k];const on=x&&x.marriage,e=!on&&expInWeek(k);return '<div class="'+(on?"on":e?"exp":"")+(k===i?" sel":"")+'" title="Week '+(k+1)+' · '+wlabel(w)+'"></div>'}).join("")+'</div></div></div>'+
+ '<div class="card"><h3>Memories</h3><div class="lst" style="margin-top:8px">'+(hist.length?hist.map(o=>'<div class="it"><span class="grow"><strong>Week '+(o.k+1)+' · '+wlabel(o.w)+'</strong>'+(o.x&&o.x.mNote?'<br>'+esc(o.x.mNote):"")+(o.e?'<br><span class="sm">Shared experience: '+esc(o.e.title)+'</span>':"")+'</span>'+(marriedWeek(o.k)?'<span class="pill sage">Counted</span>':"")+'</div>').join(""):'<div class="empty">Your shared memories will show up here.</div>')+'</div></div>'}
+
+function pFinance(){const f=S.finance;
+ const head='<div class="head"><div><h2>Finance</h2><p class="intro">The real budget and debt plan come from your actual numbers. Nothing is filled in until you share your Rocket Money data on Jan 2.</p></div><span class="pill '+(f.received?"sage":"amber")+'">'+(f.received?"Data received":"Data pending")+'</span></div>';
+ const check='<div class="card"><div class="row"><div><h3>Jan 2 checkpoint</h3><p class="sm">Bring your Rocket Money data into the Claude chat. Then we build the monthly budget and debt payoff plan from real figures.</p></div></div><label class="chk"><input type="checkbox" id="finReceived" data-bind="finance.received" data-rr="1" '+(f.received?"checked":"")+'><span><strong>Rocket Money data provided</strong><br><span class="sm">Turn this on to open the budget and debt tools.</span></span></label></div>';
+ if(!f.received)return head+check+'<div class="card tint"><h3>What comes next</h3><div class="ms"><div class="d">Step 1</div><div><strong>Review actual income, spending, balances and rates</strong><span>From the Rocket Money data you share.</span></div></div><div class="ms"><div class="d">Step 2</div><div><strong>Set budget categories with adjustable sliders</strong><span>Planned and actual amounts stay separate.</span></div></div><div class="ms"><div class="d">Step 3</div><div><strong>Choose a debt payoff order and savings target</strong><span>Only once the baseline is clear.</span></div></div></div>';
+ return head+check+'<div class="card"><h3>Monthly budget</h3><div class="g2" style="margin-bottom:0"><div><label class="f" for="finIncome">Monthly take-home income ($)</label><input type="number" id="finIncome" min="0" step="1" data-bind="finance.income" data-live="budget" value="'+esc(f.income)+'" placeholder="Enter after data review"></div><div><label class="f" for="finMonth">Budget month</label><input type="month" id="finMonth" data-bind="finance.month" data-live="debts" value="'+esc(f.month)+'" min="2027-01" max="2027-12"></div></div>'+
+ '<div class="row" style="margin-top:16px"><h3>Categories</h3><button type="button" class="btn sm" data-act="addcat" id="addCat">Add category</button></div>'+
+ (f.cats.length?'<div class="frow fhead"><span>Category</span><span class="slider">Planned (slide)</span><span class="amt">Planned</span><span>Actual ($)</span><span></span></div>':"")+
+ '<div id="cats">'+(f.cats.length?f.cats.map((c,i)=>{const mx=Math.max(num(f.income)||0,(num(c.planned)||0)*1.5,500);return '<div class="frow"><input type="text" data-bind="finance.cats.'+i+'.name" value="'+esc(c.name)+'" placeholder="Category" aria-label="Category name"><input class="slider" type="range" min="0" max="'+Math.ceil(mx/10)*10+'" step="10" data-bind="finance.cats.'+i+'.planned" data-live="budget" value="'+(num(c.planned)||0)+'" aria-label="Planned amount"><span class="amt" id="amt'+i+'">'+money(num(c.planned))+'</span><input type="number" min="0" data-bind="finance.cats.'+i+'.actual" data-live="budget" value="'+esc(c.actual)+'" placeholder="Actual" aria-label="Actual amount"><button type="button" class="btn sm x" data-act="delcat" data-i="'+i+'" aria-label="Remove category">×</button></div>'}).join(""):'<div class="empty">No categories yet. Add them after reviewing your real spending.</div>')+'</div>'+
+ '<div class="lst" id="btot" style="margin-top:12px"></div></div>'+
+ '<div class="card"><div class="row"><h3>Debt payoff plan</h3><button type="button" class="btn sm" data-act="adddebt" id="addDebt">Add debt</button></div>'+
+ (f.debts.length?'<div class="drow fhead"><span>Debt</span><span>Balance $</span><span>APR %</span><span>Minimum $</span><span>Planned $/mo</span><span></span></div>':"")+
+ (f.debts.length?f.debts.map((d,i)=>'<div class="drow"><input type="text" data-bind="finance.debts.'+i+'.name" data-live="debts" value="'+esc(d.name)+'" placeholder="Debt name" aria-label="Debt name"><input type="number" min="0" data-bind="finance.debts.'+i+'.balance" data-live="debts" value="'+esc(d.balance)+'" placeholder="Balance" aria-label="Balance"><input type="number" min="0" step="0.01" data-bind="finance.debts.'+i+'.apr" data-live="debts" value="'+esc(d.apr)+'" placeholder="APR %" aria-label="APR"><input type="number" min="0" data-bind="finance.debts.'+i+'.min" data-live="debts" value="'+esc(d.min)+'" placeholder="Minimum" aria-label="Minimum payment"><input type="number" min="0" data-bind="finance.debts.'+i+'.payment" data-live="debts" value="'+esc(d.payment)+'" placeholder="Planned" aria-label="Planned payment"><button type="button" class="btn sm x" data-act="deldebt" data-i="'+i+'" aria-label="Remove debt">×</button></div>').join(""):'<div class="empty" style="margin-top:8px">Debt balances and payments are added after the Rocket Money review.</div>')+
+ '<label class="f" for="finMethod">Payoff order</label><select id="finMethod" data-bind="finance.method" data-live="debts"><option value="avalanche"'+(f.method==="avalanche"?" selected":"")+'>Highest interest first (avalanche)</option><option value="snowball"'+(f.method==="snowball"?" selected":"")+'>Smallest balance first (snowball)</option></select><div class="scroll" id="payoff" style="margin-top:12px"></div></div>'+
+ '<div class="card"><h3>Finance notes and decisions</h3><textarea id="finNotes" data-bind="finance.notes" placeholder="Budget decisions and payoff assumptions">'+esc(f.notes)+'</textarea><p class="sm" style="margin-top:8px">A planning aid, not financial advice.</p></div>'}
+function budgetTotals(){const f=S.finance,el=$("btot");if(!el)return;f.cats.forEach((c,i)=>{const a=$("amt"+i);if(a)a.textContent=money(num(c.planned))});
+ const P=f.cats.reduce((s,c)=>s+(num(c.planned)||0),0),A=f.cats.reduce((s,c)=>s+(num(c.actual)||0),0),hasA=f.cats.some(c=>num(c.actual)!=null),I=num(f.income);
+ let h='<div class="it"><span>Planned total</span><strong>'+money(P)+'</strong></div>';
+ if(hasA)h+='<div class="it"><span>Actual total</span><strong>'+money(A)+'</strong></div>';
+ if(I!=null){const left=I-P;h+='<div class="it"><span>Planned vs income</span><span class="pill '+(left>=0?"sage":"rose")+'">'+(left>=0?money(left)+" unallocated":money(-left)+" over income")+'</span></div>'}else h+='<div class="it"><span>Planned vs income</span><span class="pill plain">Enter income to compare</span></div>';
+ el.innerHTML=h}
+function payoff(){const el=$("payoff");if(!el)return;const f=S.finance;const ds=f.debts.map(d=>({name:d.name||"Unnamed debt",b:num(d.balance),r:num(d.apr),m:num(d.min),p:num(d.payment)})).filter(d=>d.b!=null&&d.b>0);
+ if(!ds.length){el.innerHTML="";return}
+ ds.sort((a,b)=>f.method==="snowball"?a.b-b.b:(b.r||0)-(a.r||0));
+ const start=f.month?pd(f.month+"-01"):null;
+ const rows=ds.map((d,k)=>{let res="Add a planned payment";if(d.p!=null&&d.p>0){const r=(d.r||0)/1200;if(r>0&&d.p<=d.b*r)res="Payment doesn't cover interest";else{const n=r>0?Math.ceil(-Math.log(1-r*d.b/d.p)/Math.log(1+r)):Math.ceil(d.b/d.p);let when="";if(start){const e=new Date(start);e.setMonth(e.getMonth()+n-1);when=" · "+fmt(e,{month:"short",year:"numeric"})}res=n+" mo"+when}}
+  const warn=d.m!=null&&d.p!=null&&d.p<d.m?' <span class="pill rose">Below minimum</span>':"";
+  return '<tr><td>'+(k+1)+'. '+esc(d.name)+warn+'</td><td class="n">'+money(d.b)+'</td><td class="n">'+(d.r!=null?esc(d.r)+"%":"—")+'</td><td class="n">'+(d.p!=null?money(d.p):"—")+'</td><td class="n">'+esc(res)+'</td></tr>'}).join("");
+ const tot=ds.reduce((s,d)=>s+d.b,0),pay=ds.reduce((s,d)=>s+(d.p||0),0);
+ el.innerHTML='<table><thead><tr><th>Order</th><th class="n">Balance</th><th class="n">APR</th><th class="n">Planned</th><th class="n">Payoff at planned rate</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="n">'+money(tot)+'</th><th></th><th class="n">'+money(pay)+'</th><th class="n sm">Each debt on its own payment</th></tr></tfoot></table>'}
+
+function pProjects(){const v=S.vouch,dec=v.decision;
+ const dt={Undecided:"No build commitment has been made.",Go:"Proceed only within the scope the completed gates support.",Defer:"Keep the idea open. Note what evidence or timing is missing.",Stop:"A valid outcome. Write down why and carry the learning forward."}[dec];
+ return '<div class="head"><div><h2>Projects · Vouch</h2><p class="intro">Q1 is feasibility, not building. Decide go, defer, or stop based on evidence. A documented stop is a valid result.</p></div><span class="pill amber">Decision due Mar 31</span></div>'+
+ '<div class="g2"><div class="card"><h3>The idea</h3><p>Text customers of small trade businesses (plumbers, electricians, HVAC) asking for a Google review after a completed job.</p><div class="call amber">Compliance is a possible stop gate. Don\'t treat SMS sending as cleared until consent, registration, opt-outs, platform rules and operations have been checked. This tracker is not legal advice.</div>'+
+ '<label class="f">Q1 decision</label><div class="dset">'+["Undecided","Go","Defer","Stop"].map(x=>'<button type="button" data-act="dec" data-v="'+x+'" class="'+(x===dec?"on":"")+'" aria-pressed="'+(x===dec)+'">'+x+'</button>').join("")+'</div><p class="sm" style="margin-top:8px">'+dt+'</p>'+
+ '<label class="f">First workflow (different scopes)</label><div class="wf">'+[["manual","Manual send","After the job, the tradesperson enters the customer\'s name and number and taps Send."],["auto","Automatic send","Sends on its own. Requires job-management, scheduling, invoicing or field-service integrations."]].map(o=>'<label class="'+(v.workflow===o[0]?"on":"")+'"><input type="radio" name="wf" value="'+o[0]+'" data-bind="vouch.workflow" data-rr="1" '+(v.workflow===o[0]?"checked":"")+'><span><strong>'+o[1]+'</strong><br><span class="sm">'+o[2]+'</span></span></label>').join("")+'</div>'+(v.workflow?"":'<p class="sm" style="margin-top:8px">Not chosen yet.</p>')+'</div>'+
+ '<div class="card"><div class="row"><h3>Customer discovery</h3><span class="pill plain">'+(num(v.convos)||0)+' conversations</span></div><p class="sm">How do they ask for reviews today? What do they dislike? What would they pay?</p><label class="f" for="vConvos">Conversations completed</label><input type="number" id="vConvos" min="0" data-bind="vouch.convos" value="'+esc(v.convos)+'" placeholder="0"><label class="f" for="vCust">What you\'re hearing</label><textarea id="vCust" data-bind="vouch.customerNotes" style="min-height:160px" placeholder="Pain points, current tools, willingness to pay, quotes">'+esc(v.customerNotes)+'</textarea></div></div>'+
+ '<div class="card"><div class="row"><div><h3>Q1 evaluation gates</h3><p class="sm">Each area has a checklist and notes. Record evidence before deciding.</p></div><span class="pill '+(gatesDone()===5?"sage":"plain")+'">'+gatesDone()+' / 5 complete</span></div><div style="margin-top:12px">'+
+ GATES.map(g=>{const c=g.items.filter((_,i)=>v.checks[g.id+"."+i]).length;return '<details class="gate'+(c===g.items.length?" done":"")+'" data-g="'+g.id+'"'+(openGates.has(g.id)?" open":"")+'><summary><b>'+g.t+'</b><span class="pill '+(c===g.items.length?"sage":"plain")+'">'+c+' / '+g.items.length+'</span></summary><p class="sm" style="margin-top:6px">'+g.d+'</p>'+g.items.map((t,i)=>'<label class="chk"><input type="checkbox" data-bind="vouch.checks.'+g.id+'.'+i+'" data-flat="1" data-rr="1" '+(v.checks[g.id+"."+i]?"checked":"")+'><span>'+t+'</span></label>').join("")+'<label class="f">Evidence and notes</label><textarea data-bind="vouch.gateNotes.'+g.id+'" placeholder="What you found, sources, open questions">'+esc(v.gateNotes[g.id]||"")+'</textarea></details>'}).join("")+'</div></div>'+
+ '<div class="g2"><div class="card"><h3>Conditional milestones</h3>'+[["Q1","Finish feasibility review; decide go, defer, or stop","Demand, workflow, compliance, security, economics.",true],["Q2","Test a narrow offer or prototype","Only if Q1 is Go.",dec==="Go"],["Q3–Q4","Pursue the first paying customer by Dec 31","Only if Q1 is Go. The annual target.",dec==="Go"]].map(m=>'<div class="cm'+(m[3]?"":" dim")+'"><span class="pill '+(m[3]?"amber":"plain")+'">'+m[0]+'</span><div><strong>'+m[1]+'</strong><br><span class="sm">'+m[2]+'</span></div></div>').join("")+'</div>'+
+ '<div class="card"><h3>Project notes</h3><textarea id="vNotes" data-bind="vouch.notes" style="min-height:160px" placeholder="Open questions, decisions, next step">'+esc(v.notes)+'</textarea></div></div>'}
+const openGates=new Set();
+
+function pExperiences(){const cm=today.getFullYear()===2027?today.getMonth():-1;
+ return '<div class="head"><div><h2>New experiences</h2><p class="intro">One new activity, place, or experience each month. Mark it shared and it also counts as that week\'s marriage quality time.</p></div><span class="pill sage">'+expDone()+' / 12</span></div>'+
+ '<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
+ '<div class="card" style="margin-top:16px"><h3>Year reflection</h3><textarea id="expNotes" data-bind="expNotes" placeholder="What did trying new things teach you?">'+esc(S.expNotes)+'</textarea></div>'}
+
+const PAGES={dashboard:pDashboard,mind:pMind,body:pBody,soul:pSoul,marriage:pMarriage,finance:pFinance,projects:pProjects,experiences:pExperiences};
+
+/* ---------- layout + render ---------- */
+function applyView(){const app=$("app"),narrow=window.innerWidth<760;const eff=S.view==="phone"||(S.view!=="laptop"&&narrow)?"phone":"laptop";
+ app.classList.toggle("ph",eff==="phone");app.classList.toggle("framed",eff==="phone"&&!narrow);
+ $("vLaptop").classList.toggle("on",eff==="laptop");$("vPhone").classList.toggle("on",eff==="phone");
+ $("vLaptop").setAttribute("aria-pressed",eff==="laptop");$("vPhone").setAttribute("aria-pressed",eff==="phone")}
+function render(){applyView();
+ $("nav").innerHTML=TABS.map(t=>'<a href="#'+t[0]+'" data-tab="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'"'+(t[0]===tab?' aria-current="page"':"")+'><b style="background:'+t[2]+'"></b>'+t[1]+'</a>').join("");
+ const w=W();$("subline").textContent="Week "+(wi()+1)+" · "+wlabel(w)+" · "+quarter(w);
+ const pg=$("page");ro.disconnect();pg.innerHTML=PAGES[tab]();pg.dataset.tab=tab;
+ if(tab==="finance"){budgetTotals();payoff()}
+ const f=$("wfig");if(f){ro.observe(f);drawWeight()}
+ status()}
+function go(t){if(!PAGES[t])t="dashboard";if(t!==tab){tab=t;render();window.scrollTo(0,0)}const n=$("nav").querySelector('[data-tab="'+t+'"]');if(n&&n.scrollIntoView&&$("app").classList.contains("ph"))n.scrollIntoView({inline:"center",block:"nearest"})}
+function fromHash(){const h=(location.hash||"").slice(1);return PAGES[h]?h:"dashboard"}
+window.addEventListener("hashchange",()=>go(fromHash()));
+window.addEventListener("resize",()=>{if(S.view==="auto"){const was=$("app").classList.contains("ph");applyView();if(was!==$("app").classList.contains("ph"))drawWeight()}});
+
+/* ---------- binding ---------- */
+function setPath(path,val,flat){if(flat){const parts=path.split(".");const obj=S[parts[0]][parts[1]];obj[parts.slice(2).join(".")]=val;return}
+ const p=path.split(".");let o=S;for(let i=0;i<p.length-1;i++){const k=p[i];if(o[k]==null||typeof o[k]!=="object")o[k]={};o=o[k]}o[p[p.length-1]]=val}
+function bindVal(el){return el.type==="checkbox"?el.checked:el.value}
+document.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.act==="prog"){const o=t.parentElement.querySelector("output");if(o)o.textContent=t.value+"%";return}
+ if(!t.dataset.bind||t.type==="checkbox"||t.type==="radio")return;
+ setPath(t.dataset.bind,bindVal(t),t.dataset.flat);persist();
+ if(t.dataset.live==="budget")budgetTotals();if(t.dataset.live==="debts")payoff()});
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.id==="importFile")return doImport(t);
+ if(t.dataset.act==="wksel"){S.week=Number(t.value);persistLocal();render();return}
+ if(t.dataset.act==="prog"){const i=Number(t.dataset.i),b=S.books[i];b.progress=Number(t.value);if(b.progress>=100){b.done=true;b.completedAt=TODAY;toast("Nice. "+b.title+" is done")}persist();render();return}
+ if(!t.dataset.bind)return;
+ if(t.type==="checkbox"||t.type==="radio"){setPath(t.dataset.bind,bindVal(t),t.dataset.flat);persist()}
+ if(t.dataset.rr){render();const r=t.id&&$(t.id);if(r&&r.focus&&t.type!=="checkbox"&&t.type!=="radio")r.focus()}});
+document.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classList.contains("gate")){d.open?openGates.add(d.dataset.g):openGates.delete(d.dataset.g)}},true);
+document.addEventListener("click",e=>{const nav=e.target.closest("a[data-tab]");if(nav){e.preventDefault();const t=nav.dataset.tab;try{history.replaceState(null,"","#"+t)}catch(_){}go(t);return}
+ const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.type==="range")return;const a=b.dataset.act;
+ if(a==="view"){S.view=b.dataset.v;persistLocal();render();return}
+ if(a==="wk"){S.week=Math.max(0,Math.min(WEEKS.length-1,wi()+Number(b.dataset.d)));persistLocal();render();return}
+ if(a==="wknow"){S.week=null;persistLocal();render();return}
+ if(a==="day"){const k=b.dataset.k,t=b.dataset.t;const v=S.daily[k]||(S.daily[k]={m:false,d:false});v[t]=!v[t];persist();render();return}
+ if(a==="bookdone"){const bk=S.books[b.dataset.i];bk.done=true;bk.progress=100;bk.completedAt=TODAY;persist();render();toast(bk.title+" marked done");return}
+ if(a==="reopen"){const bk=S.books[b.dataset.i];bk.done=false;bk.progress=Math.min(bk.progress,95);bk.completedAt="";persist();render();toast("Reopened");return}
+ if(a==="range"){const mn=$("wMin").value,mx=$("wMax").value;if(mn&&mx&&Number(mn)>Number(mx)){toast("Low end must be below high end");return}S.weight.min=mn;S.weight.max=mx;persist();render();toast("Range saved");return}
+ if(a==="rangeclear"){S.weight.min="";S.weight.max="";persist();render();return}
+ if(a==="addw"){const d=$("wDate").value,v=num($("wVal").value);if(!d||v==null||v<=0){toast("Enter a date and weight");return}S.weight.entries.push({id:uid(),date:d,lb:v});persist();render();toast("Weigh-in added");return}
+ if(a==="delw"){S.weight.entries=S.weight.entries.filter(x=>x.id!==b.dataset.id);persist();render();return}
+ if(a==="andre"){const ti=$("aTitle").value.trim(),no=$("aNote").value.trim();if(!ti&&!no){toast("Add a title or a reflection first");return}S.soul.andre.push({id:uid(),date:TODAY,title:ti,note:no,ride:$("aRide").value});persist();render();toast("Reflection saved");return}
+ if(a==="dela"){S.soul.andre=S.soul.andre.filter(x=>x.id!==b.dataset.id);persist();render();return}
+ if(a==="dec"){S.vouch.decision=b.dataset.v;persist();render();return}
+ if(a==="addcat"){S.finance.cats.push({id:uid(),name:"",planned:"",actual:""});persist();render();return}
+ if(a==="delcat"){S.finance.cats.splice(Number(b.dataset.i),1);persist();render();return}
+ if(a==="adddebt"){S.finance.debts.push({id:uid(),name:"",balance:"",apr:"",min:"",payment:""});persist();render();return}
+ if(a==="deldebt"){S.finance.debts.splice(Number(b.dataset.i),1);persist();render();return}
+ if(a==="sync"){openSync();return}
+ if(a==="ghclose"){$("ghdlg").classList.remove("show");return}
+ if(a==="ghsave"){const o=$("ghOwner").value.trim(),r=$("ghRepo").value.trim(),tk=$("ghToken").value.trim();if(!o||!r||!tk){toast("Fill in all three fields");return}GH={owner:o,repo:r,token:tk};ghSha=null;try{localStorage.setItem(GHKEY,JSON.stringify(GH))}catch(e){}syncNow().then(()=>{if(sync==="ok"){toast("Sync connected");$("ghdlg").classList.remove("show")}});return}
+ if(a==="ghnow"){if(!GH){toast("Save and connect first");return}syncNow().then(()=>toast(sync==="ok"?"Synced":"Sync problem"));return}
+ if(a==="ghoff"){GH=null;sync="off";try{localStorage.removeItem(GHKEY)}catch(e){}$("ghToken").value="";status();toast("This device is disconnected. Your data on GitHub is untouched.");return}
+ if(a==="export")return doExport();
+ if(a==="import"){$("importFile").click();return}
+ if(a==="dlgclose"){$("dlg").classList.remove("show");return}
+ if(a==="dlgcopy"){const ta=$("dlgText");ta.select();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(ta.value):Promise.reject()).then(()=>toast("Copied"),()=>{try{document.execCommand("copy");toast("Copied")}catch(_){toast("Select the text and copy it")}});return}
+});
+function doExport(){const json=JSON.stringify(S,null,2),name="2027_goal_tracker_progress.json";
+ try{const u=URL.createObjectURL(new Blob([json],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast("Backup downloaded");return}catch(e){}
+ $("dlgText").value=json;$("dlg").classList.add("show")}
+function doImport(inp){const file=inp.files&&inp.files[0];if(!file)return;const r=new FileReader();
+ r.onload=()=>{try{const raw=JSON.parse(r.result);if(!raw||!(raw.version===1||raw.version===2)||!Array.isArray(raw.books))throw 0;S=migrate(raw);persist();render();toast("Progress imported")}catch(e){toast("That file isn't a tracker backup")}inp.value=""};r.readAsText(file)}
+
+tab=fromHash();render();if(GH)syncNow();
+}
+</script>
+</body>
+</html>
