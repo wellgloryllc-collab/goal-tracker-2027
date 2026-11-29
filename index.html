@@ -66,6 +66,8 @@ main{padding:28px max(2.5vw,16px) 60px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .stat .l{font-size:14px;color:var(--muted);font-weight:600}
 .stat .v{font-family:Manrope,Inter,sans-serif;font-size:28px;font-weight:800;margin:2px 0;white-space:nowrap}
+.mom{background:linear-gradient(120deg,var(--sage2),var(--panel) 70%);border-color:var(--sage)}
+.mom .big{font-family:Manrope,sans-serif;font-size:clamp(34px,4vw,46px);font-weight:800;line-height:1;color:var(--sage)}
 .stat .c{font-size:13px;color:var(--muted)}
 .bar{height:7px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:10px}
 .bar>span{display:block;height:100%;background:var(--blue);border-radius:9px}
@@ -129,16 +131,17 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);flex:none;m
 .q ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}
 /* gantt */
 .gw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.gt{min-width:860px;padding:12px 14px 14px}
+.gt{min-width:930px;padding:12px 14px 14px}
 .gr{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;min-height:46px;border-bottom:1px solid var(--line)}
 .gr:last-child{border-bottom:0}
 .gl{font-size:14px;font-weight:600;padding-right:10px}
-.gtr{position:relative;height:46px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100%/12))}
-.gm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));font-size:13px;color:var(--muted);font-weight:600}
+.gtr{position:relative;height:46px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100%/13)),linear-gradient(to right,var(--sage2) 0 calc(100%/13),transparent calc(100%/13))}
+.gm{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));font-size:13px;color:var(--muted);font-weight:600}
 .gm div{padding-left:6px}
 .gb{position:absolute;top:11px;height:24px;border-radius:7px;background:var(--blue2);color:var(--blue);font-size:13px;font-weight:600;line-height:24px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
 .gb.done{background:var(--sage2);color:var(--sage)}
 .gb.now{background:var(--blue);color:var(--panel)}
+.gb.ramp{background:var(--sage2);color:var(--sage);border:1px dashed var(--sage)}
 .gb.amber{background:var(--amber2);color:var(--amber)}
 .gb.cond{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
 .gb.off{background:transparent;border:1px solid var(--line);color:var(--muted);text-decoration:line-through}
@@ -315,10 +318,15 @@ const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
 const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n||0);
 const plural=(n,w)=>n+" "+w+(n===1?"":"s");
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const WEEKS=(()=>{const o=[];let c=new Date(2027,0,1,12);const last=new Date(2027,11,31,12);while(c<=last){const e=new Date(c);e.setDate(c.getDate()+(7-c.getDay())%7);const end=e>last?new Date(last):e;o.push({s:new Date(c),e:end});c=new Date(end);c.setDate(end.getDate()+1)}return o})();
+const buildWeeks=(c,last)=>(()=>{const o=[];while(c<=last){const e=new Date(c);e.setDate(c.getDate()+(7-c.getDay())%7);const end=e>last?new Date(last):e;o.push({s:new Date(c),e:end});c=new Date(end);c.setDate(end.getDate()+1)}return o})();
+const WEEKS=buildWeeks(new Date(2027,0,1,12),new Date(2027,11,31,12)).map((w,k)=>Object.assign(w,{key:"w"+k,label:"Week "+(k+1),ramp:false}));
+const RAMP_START="2026-11-28";
+const RAMP=buildWeeks(new Date(2026,10,28,12),new Date(2026,11,31,12)).map((w,k)=>Object.assign(w,{key:"r"+k,label:"Ramp-up "+(k+1),ramp:true}));
+const ALLW=RAMP.concat(WEEKS);
 const today=new Date();today.setHours(12,0,0,0);
 const TODAY=dk(today);
-function todayWeek(){if(today<WEEKS[0].s)return 0;const i=WEEKS.findIndex(w=>today>=w.s&&today<=w.e);return i<0?WEEKS.length-1:i}
+function todayWeek(){if(today<ALLW[0].s)return 0;const i=ALLW.findIndex(w=>today>=w.s&&today<=w.e);return i<0?ALLW.length-1:i}
+const daysTo2027=()=>Math.max(0,Math.ceil((new Date(2027,0,1,12)-today)/864e5));
 
 function defaults(){return {version:2,updatedAt:0,view:"auto",week:null,
  books:Array.from({length:12},(_,i)=>({title:FIRST[i]||"",progress:0,done:false,completedAt:"",note:""})),mindNotes:"",
@@ -327,7 +335,7 @@ function defaults(){return {version:2,updatedAt:0,view:"auto",week:null,
  soul:{notes:"",andre:[]},
  finance:{received:false,income:"",month:"",cats:[],debts:[],method:"avalanche",notes:""},
  vouch:{decision:"Undecided",workflow:"",convos:"",customerNotes:"",notes:"",checks:{},gateNotes:{}},
- exp:Array.from({length:12},()=>({title:"",date:"",note:"",shared:false})),expNotes:""}}
+ exp:Array.from({length:12},()=>({title:"",date:"",note:"",shared:false})),expNotes:"",rampExp:{title:"",date:"",note:"",shared:false}}}
 function merge(d,s){if(Array.isArray(d))return Array.isArray(s)?s:d;if(d&&typeof d==="object"){const o={};const src=s&&typeof s==="object"&&!Array.isArray(s)?s:{};for(const k of new Set([...Object.keys(d),...Object.keys(src)]))o[k]=k in d?merge(d[k],src[k]):src[k];return o}return s===undefined||s===null?d:s}
 function fixLen(arr,make){const a=Array.isArray(arr)?arr.slice(0,12):[];while(a.length<12)a.push(make(a.length));return a}
 function migrate(raw){
@@ -379,7 +387,7 @@ async function ghPush(retry){const r=await ghFetch("PUT",Object.assign({message:
  if((r.status===409||r.status===422)&&!retry){const p=await ghPull();if(p.state&&(p.state.updatedAt||0)>S.updatedAt){takeRemote(p.state);return}return ghPush(true)}
  if(!r.ok)throw ghErr(r);const j=await r.json();ghSha=j.content&&j.content.sha}
 function takeRemote(st){if(editing()){pendingRemote=st;return}applyRemote(st)}
-function applyRemote(st){const keep={view:S.view,week:S.week};S=migrate(st);Object.assign(S,keep);saveLocal();render()}
+function applyRemote(st){const keep={view:S.view,wk:S.wk};S=migrate(st);Object.assign(S,keep);saveLocal();render()}
 function editing(){const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox"&&a.type!=="range"&&!a.closest("#ghdlg")}
 async function syncNow(){if(!GH)return;if(ghBusy){ghAgain=true;return}ghBusy=true;clearTimeout(ghT);sync="syncing";status();
  try{const p=await ghPull();const ru=p.state?(p.state.updatedAt||0):-1;
@@ -393,18 +401,23 @@ window.addEventListener("focus",()=>{if(GH&&!ghBusy)syncNow()});
 function openSync(){$("ghOwner").value=GH?GH.owner:"wellgloryllc-collab";$("ghRepo").value=GH?GH.repo:"goal-tracker-2027-data";$("ghToken").value=GH?GH.token:"";status();$("ghdlg").classList.add("show")}
 
 /* helpers */
-const wi=()=>{const n=S.week==null?todayWeek():Number(S.week);return Math.max(0,Math.min(WEEKS.length-1,n||0))};
-const W=()=>WEEKS[wi()];
+const wi=()=>{const n=S.wk==null?todayWeek():Number(S.wk);return Math.max(0,Math.min(ALLW.length-1,n||0))};
+const W=()=>ALLW[wi()];
 const days=w=>{const o=[];const d=new Date(w.s);while(d<=w.e){o.push(new Date(d));d.setDate(d.getDate()+1)}return o};
 const wlabel=w=>fmt(w.s)+" – "+fmt(w.e);
 const quarter=w=>"Q"+(Math.floor(w.s.getMonth()/3)+1);
 const dailyOf=k=>S.daily[k]||{m:false,d:false};
-const weekly=i=>S.weekly["w"+i]||(S.weekly["w"+i]={marriage:false,mNote:"",note:""});
+const weekly=i=>{const k=ALLW[i].key;return S.weekly[k]||(S.weekly[k]={marriage:false,mNote:"",note:""})};
 const wc=(w,t)=>days(w).filter(d=>dailyOf(dk(d))[t]).length;
 const yearCount=t=>Object.keys(S.daily).filter(k=>S.daily[k][t]&&k.startsWith("2027")).length;
-const expInWeek=i=>{const w=WEEKS[i],a=dk(w.s),b=dk(w.e);return S.exp.find(x=>x.shared&&x.title&&x.date&&x.date>=a&&x.date<=b)};
-const marriedWeek=i=>!!((S.weekly["w"+i]&&S.weekly["w"+i].marriage)||expInWeek(i));
-const marriageCount=()=>WEEKS.filter((_,i)=>marriedWeek(i)).length;
+const rampCount=t=>Object.keys(S.daily).filter(k=>S.daily[k][t]&&k>=RAMP_START&&k<"2027").length;
+const expIn=w=>{const a=dk(w.s),b=dk(w.e);return S.exp.concat([S.rampExp]).find(x=>x&&x.shared&&x.title&&x.date&&x.date>=a&&x.date<=b)};
+const expInWeek=i=>expIn(ALLW[i]);
+const marriedW=w=>!!((S.weekly[w.key]&&S.weekly[w.key].marriage)||expIn(w));
+const marriedWeek=i=>marriedW(ALLW[i]);
+const marriageCount=()=>WEEKS.filter(marriedW).length;
+const rampMarriage=()=>RAMP.filter(marriedW).length;
+const rampWeighins=()=>S.weight.entries.filter(e=>e.date>=RAMP_START&&e.date<"2027").length;
 const expDone=()=>S.exp.filter(x=>x.title&&x.date).length;
 const booksDone=()=>S.books.filter(b=>b.done).length;
 const locked=i=>(i>0&&i<4&&!S.books[i-1].done);
@@ -412,7 +425,7 @@ const curBook=()=>S.books.findIndex((b,i)=>!b.done&&!locked(i)&&String(b.title).
 const gateDone=g=>g.items.every((_,i)=>S.vouch.checks[g.id+"."+i]);
 const gatesDone=()=>GATES.filter(gateDone).length;
 const latestWeight=()=>S.weight.entries.slice().sort((a,b)=>b.date.localeCompare(a.date))[0];
-const weekOpts=()=>WEEKS.map((w,i)=>'<option value="'+i+'"'+(i===wi()?" selected":"")+'>Week '+(i+1)+' · '+wlabel(w)+'</option>').join("");
+const weekOpts=()=>{const o=(w,i)=>'<option value="'+i+'"'+(i===wi()?" selected":"")+'>'+w.label+' · '+wlabel(w)+'</option>';return '<optgroup label="Ramp-up · 2026">'+RAMP.map((w,i)=>o(w,i)).join("")+'</optgroup><optgroup label="2027">'+WEEKS.map((w,k)=>o(w,RAMP.length+k)).join("")+'</optgroup>'};
 const weekCtl=id=>'<div class="wk"><button type="button" class="btn" data-act="wk" data-d="-1" aria-label="Previous week">‹</button><select id="'+id+'" data-act="wksel" aria-label="Week">'+weekOpts()+'</select><button type="button" class="btn" data-act="wk" data-d="1" aria-label="Next week">›</button><button type="button" class="btn sm" data-act="wknow">This week</button></div>';
 const bar=(p,cls)=>'<div class="bar '+(cls||"")+'"><span style="width:'+Math.max(0,Math.min(100,Math.round(p*100)))+'%"></span></div>';
 const stat=(l,v,c,p,cls)=>'<div class="stat"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="c">'+c+'</div>'+bar(p,cls)+'</div>';
@@ -420,6 +433,7 @@ function dayBoard(types){const w=W();return '<div class="days">'+days(w).map(d=>
 
 /* milestones */
 function milestones(){const L=[];
+ L.push({d:"2027-01-01",t:"2027 officially starts",s:"Your ramp-up momentum carries in.",done:today>=new Date(2027,0,1,12)});
  L.push({d:"2027-01-02",t:"Rocket Money data checkpoint",s:"Share the data here, then build the budget and debt plan.",done:S.finance.received});
  S.books.forEach((b,i)=>L.push({d:dk(new Date(2027,i+1,0,12)),t:"Book "+(i+1)+": "+(b.title||"choose a title"),s:MONTHS[i]+" target. Unfinished reading carries forward.",done:b.done}));
  L.push({d:"2027-03-31",t:"Vouch go / defer / stop decision",s:gatesDone()+" of 5 gates checked.",done:S.vouch.decision!=="Undecided"});
@@ -429,38 +443,44 @@ function milestones(){const L=[];
  return L.sort((a,b)=>a.d.localeCompare(b.d))}
 
 /* ---------- pages ---------- */
-function pDashboard(){const w=W(),i=wi(),wk=weekly(i),n=days(w).length,cb=curBook(),lw=latestWeight(),exm=S.exp[w.s.getMonth()];
- const shared=expInWeek(i),q=quarter(w),dec=S.vouch.decision;
+function pDashboard(){const w=W(),i=wi(),wk=weekly(i),n=days(w).length,cb=curBook(),lw=latestWeight(),R=w.ramp,exm=R?S.rampExp:S.exp[w.s.getMonth()];
+ const shared=expInWeek(i),q=R?"Ramp-up":quarter(w),dec=S.vouch.decision,hasRamp=rampCount("m")+rampCount("d")+rampMarriage()+rampWeighins()>0;
  const next=milestones().filter(m=>!m.done&&m.d>=dk(w.s)).slice(0,4);
  const Q=[["Q1","Baseline and decide",["Jan 2 Rocket Money review","Budget and debt plan","Vouch go / defer / stop","Books 1–3"]],["Q2","Build the rhythm",["Books 4–6","Vouch test only if Go","Weight review"]],["Q3","Keep going",["Books 7–9","Pursue first customer if Go","Weight review"]],["Q4","Finish and review",["Books 10–12","First paying customer by Dec 31 if Go","Year review"]]];
- return '<div class="head"><div><h2>Week '+(i+1)+' · '+wlabel(w)+'</h2><p class="intro">'+q+' 2027. Your workout plan is kept in its own tracker.</p></div>'+weekCtl("weekSelect")+'</div>'+
- '<div class="stats">'+
+ return '<div class="head"><div><h2>'+w.label+' · '+wlabel(w)+'</h2><p class="intro">'+(R?"Ramp-up phase: building momentum before 2027. Everything is in play except finances, which start Jan 2.":q+" 2027. Your workout plan is kept in its own tracker.")+'</p></div>'+weekCtl("weekSelect")+'</div>'+
+ (R?momentum(true):(hasRamp&&wi()<RAMP.length+5?momentum(false):""))+
+ (R?"":'<div class="stats">'+
   stat("Books",booksDone()+" / 12",cb>=0?"Now: "+esc(S.books[cb].title):"Add the next title",booksDone()/12,"sage")+
   stat("Headspace",wc(w,"m")+" / "+n,plural(yearCount("m"),"day")+" this year",wc(w,"m")/n,"sage")+
   stat("Devotion",wc(w,"d")+" / "+n,plural(yearCount("d"),"day")+" this year",wc(w,"d")/n)+
   stat("Marriage",marriageCount()+" wks","Weeks with quality time",marriageCount()/WEEKS.length)+
-  stat("Experiences",expDone()+" / 12","One new thing a month",expDone()/12,"sage")+'</div>'+
- '<div class="g2"><div class="card"><div class="row"><div><h3>Daily check-ins</h3><p class="sm">Tap to mark done. No streaks, no penalties.</p></div><span class="pill">Headspace · 10 min</span></div>'+dayBoard(["m","d"])+'<p class="sm" style="margin-top:10px">Mind = Headspace 10 min · Soul = devotion</p><label class="f" for="weeklyNote">Weekly note</label><textarea id="weeklyNote" data-bind="weekly.w'+i+'.note" placeholder="What went well? What needs adjusting?">'+esc(wk.note)+'</textarea></div>'+
+  stat("Experiences",expDone()+" / 12","One new thing a month",expDone()/12,"sage")+'</div>')+
+ '<div class="g2"><div class="card"><div class="row"><div><h3>Daily check-ins</h3><p class="sm">Tap to mark done. No streaks, no penalties.</p></div><span class="pill">Headspace · 10 min</span></div>'+dayBoard(["m","d"])+'<p class="sm" style="margin-top:10px">Mind = Headspace 10 min · Soul = devotion</p><label class="f" for="weeklyNote">Weekly note</label><textarea id="weeklyNote" data-bind="weekly.'+ALLW[i].key+'.note" placeholder="What went well? What needs adjusting?">'+esc(wk.note)+'</textarea></div>'+
  '<div class="card"><div class="row"><h3>This week</h3><span class="pill">'+q+'</span></div><div class="lst" style="margin-top:8px">'+
   '<div class="it"><span>Marriage quality time</span><span class="pill '+(marriedWeek(i)?"sage":"plain")+'">'+(marriedWeek(i)?(shared&&!wk.marriage?"Done · shared experience":"Done"):"Not yet")+'</span></div>'+
   '<div class="it"><span>Latest weight</span><span class="pill plain">'+(lw?esc(lw.lb)+" lb · "+esc(fmt(pd(lw.date))):"No entry yet")+'</span></div>'+
-  '<div class="it"><span>Finance setup</span><span class="pill '+(S.finance.received?"sage":"amber")+'">'+(S.finance.received?"Data received":"Jan 2 checkpoint")+'</span></div>'+
+  '<div class="it"><span>Finance setup</span><span class="pill '+(S.finance.received?"sage":"amber")+'">'+(S.finance.received?"Data received":R?"Starts Jan 2":"Jan 2 checkpoint")+'</span></div>'+
   '<div class="it"><span>Vouch Q1 gate</span><span class="pill '+(dec==="Go"?"sage":dec==="Stop"?"rose":"amber")+'">'+esc(dec)+' · '+gatesDone()+'/5</span></div>'+
-  '<div class="it"><span>'+MONTHS[w.s.getMonth()]+' experience</span><span class="pill '+(exm.title&&exm.date?"sage":"plain")+'">'+(exm.title&&exm.date?esc(exm.title):"Not yet")+'</span></div></div></div></div>'+
+  '<div class="it"><span>'+(R?"Ramp-up bonus experience":MONTHS[w.s.getMonth()]+" experience")+'</span><span class="pill '+(exm.title&&exm.date?"sage":"plain")+'">'+(exm.title&&exm.date?esc(exm.title):"Not yet")+'</span></div></div></div></div>'+
  '<div class="g2"><div class="card"><h3>Next milestones</h3>'+(next.length?next.map(m=>'<div class="ms"><div class="d">'+fmt(pd(m.d))+'</div><div><strong>'+esc(m.t)+'</strong><span>'+esc(m.s)+'</span></div></div>').join(""):'<div class="empty">Nothing pending from this week on.</div>')+'</div>'+
  '<div class="card"><h3>Quarter map</h3><div class="qs" style="margin-top:8px">'+Q.map(x=>'<div class="q'+(x[0]===q?" on":"")+'"><b>'+x[0]+'</b> · '+x[1]+'<ul>'+x[2].map(t=>"<li>"+t+"</li>").join("")+'</ul></div>').join("")+'</div></div></div>'+
- '<div class="card"><div class="row"><div><h3>2027 timeline</h3><p class="sm">Annual and quarterly milestones only. Daily habits stay in the weekly check-in. The red line marks the selected week.</p></div><span class="pill">Jan – Dec</span></div><div class="gw" style="margin-top:12px">'+gantt()+'</div><p class="sm" style="margin-top:10px">Dashed bars are conditional: Vouch steps after Q1 depend on a Go decision; finance targets after Jan 2 are set once the Rocket Money data is reviewed.</p></div>'}
+ '<div class="card"><div class="row"><div><h3>Ramp-up and 2027 timeline</h3><p class="sm">Annual and quarterly milestones only. Daily habits stay in the weekly check-in. The shaded first column is the ramp-up; the red line marks the selected week.</p></div><span class="pill">Nov 28 – Dec 31, 2027</span></div><div class="gw" style="margin-top:12px">'+gantt()+'</div><p class="sm" style="margin-top:10px">Dashed bars are conditional: Vouch steps after Q1 depend on a Go decision; finance targets after Jan 2 are set once the Rocket Money data is reviewed.</p></div>'}
+function momentum(full){const d=daysTo2027(),b=S.books[0],bp=b.done?100:b.progress;
+ const items=[["Headspace days",rampCount("m")],["Devotion days",rampCount("d")],["Quality-time weeks",rampMarriage()+" / "+RAMP.length],["Weigh-ins",rampWeighins()],[b.title,bp+"%"]];
+ if(!full)return '<div class="call sage" style="margin:0 0 16px">You came into 2027 with '+plural(rampCount("m"),"Headspace day")+', '+plural(rampCount("d"),"devotion day")+' and '+plural(rampMarriage(),"quality-time week")+' from the ramp-up.</div>';
+ return '<div class="card mom"><div class="row" style="align-items:flex-end"><div><h3>Ramp-up momentum</h3><p class="sm">Nov 28 – Dec 31. Counted separately, so your 2027 totals start clean on Jan 1.</p></div><div style="text-align:right"><div class="big">'+d+'</div><div class="sm">'+(d===1?"day":"days")+' to 2027</div></div></div><div class="lst" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'+items.map(x=>'<div class="it"><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>').join("")+'</div></div>'}
 function gantt(){const cb=curBook(),dec=S.vouch.decision;
- const yf=d=>{const t=pd(d);return (t-new Date(2027,0,1,12))/(new Date(2028,0,1,12)-new Date(2027,0,1,12))};
- const B=(s,e,l,c,tt)=>'<div class="gb '+c+'" style="left:calc('+(s/12*100)+'% + 2px);width:calc('+((e-s)/12*100)+'% - 4px)" title="'+esc(tt||l)+'">'+esc(l)+'</div>';
+ const yf=d=>{const t=pd(d),y=t.getFullYear(),m=t.getMonth();let f;if(y<2027)f=m<11?0:(t.getDate()-1)/31;else{const dim=new Date(y,m+1,0).getDate();f=1+m+(t.getDate()-1)/dim}return f/13};
+ const B=(s,e,l,c,tt)=>'<div class="gb '+c+'" style="left:calc('+((s+1)/13*100)+'% + 2px);width:calc('+((e-s)/13*100)+'% - 4px)" title="'+esc(tt||l)+'">'+esc(l)+'</div>';
+ const RB=(l)=>B(-1,0,l,"ramp","Ramp-up: "+l);
  const D=(d,l,c)=>{const x=yf(d)*100;return '<div class="gd '+(c||"")+'" style="left:'+x+'%" title="'+esc(l)+'"></div><div class="gdl" style="left:'+x+'%">'+esc(l)+'</div>'};
  const row=(l,inner)=>'<div class="gr"><div class="gl">'+l+'</div><div class="gtr">'+inner+'<div class="gnow" style="left:'+(yf(dk(W().s))*100)+'%"></div></div></div>';
  const vc=dec==="Go"?"":dec==="Undecided"?"cond":"off";
- return '<div class="gt"><div class="gr"><div></div><div class="gm">'+MS.map(m=>"<div>"+m+"</div>").join("")+'</div></div>'+
- row("Reading · 12 books",S.books.map((b,i)=>B(i,i+1,b.title?(i+1)+". "+b.title.replace(/^The /,""):"Book "+(i+1),b.done?"done":i===cb?"now":"",b.title||"Title not chosen")).join(""))+
- row("Body · weight",["03-31","06-30","09-30","12-31"].map((d,i)=>D("2027-"+d,"Q"+(i+1)+" review")).join(""))+
+ return '<div class="gt"><div class="gr"><div></div><div class="gm"><div>Ramp-up</div>'+MS.map(m=>"<div>"+m+"</div>").join("")+'</div></div>'+
+ row("Reading · 12 books",RB("Head start")+S.books.map((b,i)=>B(i,i+1,b.title?(i+1)+". "+b.title.replace(/^The /,""):"Book "+(i+1),b.done?"done":i===cb?"now":"",b.title||"Title not chosen")).join(""))+
+ row("Body · weight",RB("Baseline")+["03-31","06-30","09-30","12-31"].map((d,i)=>D("2027-"+d,"Q"+(i+1)+" review")).join(""))+
  row("Finance",B(0,2,S.finance.received?"Data in · build plan":"Jan 2 data → budget + debt plan","amber")+B(2,12,"Monthly check-ins · targets set after data review","cond"))+
- row("Vouch",B(0,3,"Q1 go / defer / stop: "+dec,dec==="Undecided"?"amber":dec==="Go"?"done":"off")+B(3,6,dec==="Go"?"Test a narrow offer":"Test · only if Go",vc)+B(6,12,dec==="Go"?"Pursue first paying customer by Dec 31":"First paying customer · only if Go",vc))+'</div>'}
+ row("Vouch",RB("Early talks")+B(0,3,"Q1 go / defer / stop: "+dec,dec==="Undecided"?"amber":dec==="Go"?"done":"off")+B(3,6,dec==="Go"?"Test a narrow offer":"Test · only if Go",vc)+B(6,12,dec==="Go"?"Pursue first paying customer by Dec 31":"First paying customer · only if Go",vc))+'</div>'}
 
 function pMind(){const cb=curBook(),now2027=today.getFullYear()===2027;
  const list=S.books.map((b,i)=>{const lk=locked(i),nt=i>=4&&!String(b.title).trim(),dis=lk||nt||b.done;
@@ -471,7 +491,7 @@ function pMind(){const cb=curBook(),now2027=today.getFullYear()===2027;
  return '<div class="head"><div><h2>Mind</h2><p class="intro">Aim for twelve books, about one a month. The first four stay in order. A book that runs long simply carries forward.</p></div><span class="pill sage">'+booksDone()+' of 12 books</span></div>'+
  '<div class="card"><h3>Year of reading</h3><div class="strip">'+S.books.map((b,i)=>'<div class="'+(b.done?"done":"")+'" title="'+esc(b.title||"Book "+(i+1))+'"><i style="height:'+(b.done?100:b.progress)+'%"></i><span>'+(i+1)+'</span></div>').join("")+'</div><div class="stripm">'+MS.map(m=>"<span>"+m+"</span>").join("")+'</div></div>'+
  '<div class="g2"><div class="card"><h3>Reading queue</h3><p class="sm">Drag the slider as you go, or tap Done. Reopen if you marked one by mistake.</p>'+list+'</div><div>'+
- '<div class="card"><div class="row"><div><h3>Headspace</h3><p class="sm">10 minutes, every day. Same check-ins as the Dashboard.</p></div><span class="pill sage">'+wc(w,"m")+' / '+n+' this week</span></div><div style="margin:10px 0">'+weekCtl("mindWeek")+'</div>'+dayBoard(["m"])+'<p class="sm" style="margin-top:10px">'+plural(yearCount("m"),"session")+' logged in 2027.</p></div>'+
+ '<div class="card"><div class="row"><div><h3>Headspace</h3><p class="sm">10 minutes, every day. Same check-ins as the Dashboard.</p></div><span class="pill sage">'+wc(w,"m")+' / '+n+' this week</span></div><div style="margin:10px 0">'+weekCtl("mindWeek")+'</div>'+dayBoard(["m"])+'<p class="sm" style="margin-top:10px">'+(w.ramp?plural(rampCount("m"),"session")+' logged in the ramp-up.':plural(yearCount("m"),"session")+' logged in 2027.')+'</p></div>'+
  '<div class="card"><h3>Reading notes</h3><p class="sm">Ideas to apply, not just pages finished.</p><textarea id="mindNotes" data-bind="mindNotes" placeholder="What are you taking from what you read?">'+esc(S.mindNotes)+'</textarea></div></div></div>'}
 
 function pBody(){const mn=num(S.weight.min),mx=num(S.weight.max),es=S.weight.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));const lw=es[es.length-1],fw=es[0];
@@ -498,7 +518,7 @@ const ro=new ResizeObserver(()=>drawWeight());
 
 function pSoul(){const w=W(),n=days(w).length,A=S.soul.andre.slice().reverse();
  return '<div class="head"><div><h2>Soul</h2><p class="intro">One intentional devotional practice every day, seven days a week. Bible app listening, Scripture, prayer, or reflection all count.</p></div><span class="pill">'+wc(w,"d")+' / '+n+' this week</span></div>'+
- '<div class="card"><div class="row"><div><h3>Daily devotion</h3><p class="sm">Week '+(wi()+1)+' · '+wlabel(w)+' · '+plural(yearCount("d"),"day")+' in 2027</p></div>'+weekCtl("soulWeek")+'</div><div style="margin-top:12px">'+dayBoard(["d"])+'</div></div>'+
+ '<div class="card"><div class="row"><div><h3>Daily devotion</h3><p class="sm">'+w.label+' · '+wlabel(w)+' · '+(w.ramp?plural(rampCount("d"),"day")+' in ramp-up':plural(yearCount("d"),"day")+' in 2027')+'</p></div>'+weekCtl("soulWeek")+'</div><div style="margin-top:12px">'+dayBoard(["d"])+'</div></div>'+
  '<div class="g2"><div class="card"><div class="row"><h3>Andre Rabe listening</h3><span class="pill plain">Optional</span></div><p class="sm">An option for the commute (about 50 minutes each way, 5 days a week). Morning or afternoon ride. No quota to finish his videos.</p>'+
  '<label class="f" for="aRide">Ride</label><select id="aRide"><option value="">Not specified</option><option>Morning ride</option><option>Afternoon ride</option><option>Other time</option></select>'+
  '<label class="f" for="aTitle">Video or teaching</label><input type="text" id="aTitle" placeholder="What did you listen to?"><label class="f" for="aNote">Reflection</label><textarea id="aNote" placeholder="A thought to carry with you"></textarea><button type="button" class="btn pri" style="margin-top:12px" data-act="andre">Save reflection</button>'+
@@ -506,14 +526,14 @@ function pSoul(){const w=W(),n=days(w).length,A=S.soul.andre.slice().reverse();
  '<div class="card"><h3>What this practice means to me</h3><p class="sm">Keep it personal and simple. Change it any time.</p><textarea id="soulNotes" data-bind="soul.notes" style="min-height:200px" placeholder="A short intention for this part of your life">'+esc(S.soul.notes)+'</textarea></div></div>'}
 
 function pMarriage(){const i=wi(),wk=weekly(i),sh=expInWeek(i);
- const hist=WEEKS.map((w,k)=>({k,w,x:S.weekly["w"+k],e:expInWeek(k)})).filter(o=>(o.x&&(o.x.marriage||o.x.mNote))||o.e).reverse().slice(0,10);
+ const hist=ALLW.map((w,k)=>({k,w,x:S.weekly[w.key],e:expIn(w)})).filter(o=>(o.x&&(o.x.marriage||o.x.mNote))||o.e).reverse().slice(0,10);
  return '<div class="head"><div><h2>Marriage</h2><p class="intro">Protect one intentional quality-time block each week. Be present, do more together, make memories.</p></div><span class="pill '+(marriedWeek(i)?"sage":"plain")+'">'+(marriedWeek(i)?"1":"0")+' / 1 this week</span></div>'+
- '<div class="g2"><div class="card"><div class="row"><h3>Week '+(i+1)+' · '+wlabel(W())+'</h3></div><div style="margin:10px 0">'+weekCtl("marWeek")+'</div>'+
- '<label class="chk"><input type="checkbox" id="marCheck" data-bind="weekly.w'+i+'.marriage" data-rr="1" '+(wk.marriage?"checked":"")+'><span>We had intentional quality time this week</span></label>'+
+ '<div class="g2"><div class="card"><div class="row"><h3>'+W().label+' · '+wlabel(W())+'</h3></div><div style="margin:10px 0">'+weekCtl("marWeek")+'</div>'+
+ '<label class="chk"><input type="checkbox" id="marCheck" data-bind="weekly.'+ALLW[i].key+'.marriage" data-rr="1" '+(wk.marriage?"checked":"")+'><span>We had intentional quality time this week</span></label>'+
  (sh?'<div class="call sage">Counts this week through your shared experience: '+esc(sh.title)+'. It is only counted once.</div>':"")+
- '<label class="f" for="marNote">What did you do, or want to remember?</label><textarea id="marNote" data-bind="weekly.w'+i+'.mNote" placeholder="A conversation, meal, walk, outing, or small moment">'+esc(wk.mNote)+'</textarea><p class="sm" style="margin-top:8px">Saves as you type.</p></div>'+
- '<div class="card"><h3>'+marriageCount()+' of '+WEEKS.length+' weeks</h3><p class="sm">Each square is a week. Filled: quality time. Ring: counted through a shared experience. No perfect streak required.</p><div class="rib" style="margin-top:10px">'+WEEKS.map((w,k)=>{const x=S.weekly["w"+k];const on=x&&x.marriage,e=!on&&expInWeek(k);return '<div class="'+(on?"on":e?"exp":"")+(k===i?" sel":"")+'" title="Week '+(k+1)+' · '+wlabel(w)+'"></div>'}).join("")+'</div></div></div>'+
- '<div class="card"><h3>Memories</h3><div class="lst" style="margin-top:8px">'+(hist.length?hist.map(o=>'<div class="it"><span class="grow"><strong>Week '+(o.k+1)+' · '+wlabel(o.w)+'</strong>'+(o.x&&o.x.mNote?'<br>'+esc(o.x.mNote):"")+(o.e?'<br><span class="sm">Shared experience: '+esc(o.e.title)+'</span>':"")+'</span>'+(marriedWeek(o.k)?'<span class="pill sage">Counted</span>':"")+'</div>').join(""):'<div class="empty">Your shared memories will show up here.</div>')+'</div></div>'}
+ '<label class="f" for="marNote">What did you do, or want to remember?</label><textarea id="marNote" data-bind="weekly.'+ALLW[i].key+'.mNote" placeholder="A conversation, meal, walk, outing, or small moment">'+esc(wk.mNote)+'</textarea><p class="sm" style="margin-top:8px">Saves as you type.</p></div>'+
+ '<div class="card"><h3>'+marriageCount()+' of '+WEEKS.length+' weeks in 2027</h3><p class="sm">Each square is a week. Filled: quality time. Ring: counted through a shared experience. No perfect streak required.</p><p class="sm" style="margin:10px 0 4px"><strong>Ramp-up</strong> · '+rampMarriage()+' of '+RAMP.length+'</p><div class="rib">'+RAMP.map((w)=>{const x=S.weekly[w.key];const on=x&&x.marriage,e=!on&&expIn(w);return '<div class="'+(on?"on":e?"exp":"")+(ALLW.indexOf(w)===i?" sel":"")+'" title="'+w.label+' · '+wlabel(w)+'"></div>'}).join("")+'</div><p class="sm" style="margin:12px 0 4px"><strong>2027</strong></p><div class="rib">'+WEEKS.map((w)=>{const x=S.weekly[w.key];const on=x&&x.marriage,e=!on&&expIn(w);return '<div class="'+(on?"on":e?"exp":"")+(ALLW.indexOf(w)===i?" sel":"")+'" title="'+w.label+' · '+wlabel(w)+'"></div>'}).join("")+'</div></div></div>'+
+ '<div class="card"><h3>Memories</h3><div class="lst" style="margin-top:8px">'+(hist.length?hist.map(o=>'<div class="it"><span class="grow"><strong>'+o.w.label+' · '+wlabel(o.w)+'</strong>'+(o.x&&o.x.mNote?'<br>'+esc(o.x.mNote):"")+(o.e?'<br><span class="sm">Shared experience: '+esc(o.e.title)+'</span>':"")+'</span>'+(marriedW(o.w)?'<span class="pill sage">Counted</span>':"")+'</div>').join(""):'<div class="empty">Your shared memories will show up here.</div>')+'</div></div>'}
 
 function pFinance(){const f=S.finance;
  const head='<div class="head"><div><h2>Finance</h2><p class="intro">The real budget and debt plan come from your actual numbers. Nothing is filled in until you share your Rocket Money data on Jan 2.</p></div><span class="pill '+(f.received?"sage":"amber")+'">'+(f.received?"Data received":"Data pending")+'</span></div>';
@@ -560,7 +580,7 @@ const openGates=new Set();
 
 function pExperiences(){const cm=today.getFullYear()===2027?today.getMonth():-1;
  return '<div class="head"><div><h2>New experiences</h2><p class="intro">One new activity, place, or experience each month. Mark it shared and it also counts as that week\'s marriage quality time.</p></div><span class="pill sage">'+expDone()+' / 12</span></div>'+
- '<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
+ '<div class="ec'+(S.rampExp.title&&S.rampExp.date?" done":"")+'" style="margin-bottom:12px"><div class="row"><span class="mn">December 2026 · ramp-up bonus</span><span class="pill plain">Not part of the 12</span></div><div class="g2" style="margin:0"><input type="text" id="rexT" data-bind="rampExp.title" data-rr="1" value="'+esc(S.rampExp.title)+'" placeholder="A new thing before 2027" aria-label="Ramp-up experience"><input type="date" id="rexD" data-bind="rampExp.date" data-rr="1" value="'+esc(S.rampExp.date)+'" min="'+RAMP_START+'" max="2026-12-31" aria-label="Date"></div><textarea data-bind="rampExp.note" placeholder="A memory or note" aria-label="Note">'+esc(S.rampExp.note)+'</textarea><label class="chk"><input type="checkbox" id="rexS" data-bind="rampExp.shared" data-rr="1" '+(S.rampExp.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>'+'<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
  '<div class="card" style="margin-top:16px"><h3>Year reflection</h3><textarea id="expNotes" data-bind="expNotes" placeholder="What did trying new things teach you?">'+esc(S.expNotes)+'</textarea></div>'}
 
 const PAGES={dashboard:pDashboard,mind:pMind,body:pBody,soul:pSoul,marriage:pMarriage,finance:pFinance,projects:pProjects,experiences:pExperiences};
@@ -572,7 +592,7 @@ function applyView(){const app=$("app"),narrow=window.innerWidth<760;const eff=S
  $("vLaptop").setAttribute("aria-pressed",eff==="laptop");$("vPhone").setAttribute("aria-pressed",eff==="phone")}
 function render(){applyView();
  $("nav").innerHTML=TABS.map(t=>'<a href="#'+t[0]+'" data-tab="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'"'+(t[0]===tab?' aria-current="page"':"")+'><b style="background:'+t[2]+'"></b>'+t[1]+'</a>').join("");
- const w=W();$("subline").textContent="Week "+(wi()+1)+" · "+wlabel(w)+" · "+quarter(w);
+ const w=W();$("subline").textContent=w.label+" · "+wlabel(w)+" · "+(w.ramp?daysTo2027()+" days to 2027":quarter(w));
  const pg=$("page");ro.disconnect();pg.innerHTML=PAGES[tab]();pg.dataset.tab=tab;
  if(tab==="finance"){budgetTotals();payoff()}
  const f=$("wfig");if(f){ro.observe(f);drawWeight()}
@@ -593,7 +613,7 @@ document.addEventListener("input",e=>{const t=e.target;
  if(t.dataset.live==="budget")budgetTotals();if(t.dataset.live==="debts")payoff()});
 document.addEventListener("change",e=>{const t=e.target;
  if(t.id==="importFile")return doImport(t);
- if(t.dataset.act==="wksel"){S.week=Number(t.value);persistLocal();render();return}
+ if(t.dataset.act==="wksel"){S.wk=Number(t.value);persistLocal();render();return}
  if(t.dataset.act==="prog"){const i=Number(t.dataset.i),b=S.books[i];b.progress=Number(t.value);if(b.progress>=100){b.done=true;b.completedAt=TODAY;toast("Nice. "+b.title+" is done")}persist();render();return}
  if(!t.dataset.bind)return;
  if(t.type==="checkbox"||t.type==="radio"){setPath(t.dataset.bind,bindVal(t),t.dataset.flat);persist()}
@@ -602,8 +622,8 @@ document.addEventListener("toggle",e=>{const d=e.target;if(d.classList&&d.classL
 document.addEventListener("click",e=>{const nav=e.target.closest("a[data-tab]");if(nav){e.preventDefault();const t=nav.dataset.tab;try{history.replaceState(null,"","#"+t)}catch(_){}go(t);return}
  const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT"||b.type==="range")return;const a=b.dataset.act;
  if(a==="view"){S.view=b.dataset.v;persistLocal();render();return}
- if(a==="wk"){S.week=Math.max(0,Math.min(WEEKS.length-1,wi()+Number(b.dataset.d)));persistLocal();render();return}
- if(a==="wknow"){S.week=null;persistLocal();render();return}
+ if(a==="wk"){S.wk=Math.max(0,Math.min(ALLW.length-1,wi()+Number(b.dataset.d)));persistLocal();render();return}
+ if(a==="wknow"){S.wk=null;persistLocal();render();return}
  if(a==="day"){const k=b.dataset.k,t=b.dataset.t;const v=S.daily[k]||(S.daily[k]={m:false,d:false});v[t]=!v[t];persist();render();return}
  if(a==="bookdone"){const bk=S.books[b.dataset.i];bk.done=true;bk.progress=100;bk.completedAt=TODAY;persist();render();toast(bk.title+" marked done");return}
  if(a==="reopen"){const bk=S.books[b.dataset.i];bk.done=false;bk.progress=Math.min(bk.progress,95);bk.completedAt="";persist();render();toast("Reopened");return}
