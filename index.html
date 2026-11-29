@@ -226,8 +226,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 [hidden]{display:none!important}
 .tdnav{display:flex;gap:6px;align-items:center}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.tile{position:relative;border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:16px;min-height:118px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;transition:background .15s,border-color .15s}
-.tile b{font-family:Manrope,Inter,sans-serif;font-size:21px;line-height:1.15}
+.tile{position:relative;border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:16px;min-height:118px;text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:2px;transition:background .15s,border-color .15s}
+.tile b{font-family:Manrope,Inter,sans-serif;font-size:21px;line-height:1.15;padding-right:38px;min-height:34px;display:flex;align-items:center}
 .tile span{font-size:14px;color:var(--muted)}
 .tile i{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;color:transparent}
 .tile.on{border-color:var(--sage);background:var(--sage2)}
@@ -639,7 +639,7 @@ function pExperiences(){const cm=today.getFullYear()===2027?today.getMonth():-1;
  '<div class="ec'+(S.rampExp.title&&S.rampExp.date?" done":"")+'" style="margin-bottom:12px"><div class="row"><span class="mn">Dec 2026 bonus</span><span class="pill plain">Not in the 12</span></div><div class="g2" style="margin:0"><input type="text" id="rexT" data-bind="rampExp.title" data-rr="1" value="'+esc(S.rampExp.title)+'" placeholder="A new thing before 2027" aria-label="Ramp-up experience"><input type="date" id="rexD" data-bind="rampExp.date" data-rr="1" value="'+esc(S.rampExp.date)+'" min="'+RAMP_START+'" max="2026-12-31" aria-label="Date"></div><textarea data-bind="rampExp.note" placeholder="A memory or note" aria-label="Note">'+esc(S.rampExp.note)+'</textarea><label class="chk"><input type="checkbox" id="rexS" data-bind="rampExp.shared" data-rr="1" '+(S.rampExp.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>'+'<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
  '<div class="card" style="margin-top:16px"><h3>Year reflection</h3><textarea id="expNotes" data-bind="expNotes" placeholder="What did trying new things teach you?">'+esc(S.expNotes)+'</textarea></div>'}
 
-const HAB=[["m","Headspace","10 minutes"],["d","Devotion","Scripture, prayer, Bible app"],["r","Read","10+ minutes"],["x","Move","Weights or run"]];
+const HAB=[["m","Headspace","10 minutes"],["d","Devotion","Scripture or prayer"],["r","Read","10+ minutes"],["x","Move","Weights or run"]];
 let vday=null;
 const addDays=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return dk(d)};
 const weekOfKey=k=>ALLW.find(w=>k>=dk(w.s)&&k<=dk(w.e));
