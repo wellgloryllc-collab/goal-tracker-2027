@@ -224,6 +224,40 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dlg .card{max-width:640px;width:100%;margin:0}
 .dlg textarea{min-height:240px;font:13px ui-monospace,monospace}
 [hidden]{display:none!important}
+.tdnav{display:flex;gap:6px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.tile{position:relative;border:2px solid var(--line);border-radius:16px;background:var(--panel);padding:16px;min-height:118px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;transition:background .15s,border-color .15s}
+.tile b{font-family:Manrope,Inter,sans-serif;font-size:21px;line-height:1.15}
+.tile span{font-size:14px;color:var(--muted)}
+.tile i{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;color:transparent}
+.tile.on{border-color:var(--sage);background:var(--sage2)}
+.tile.on i{background:var(--sage);border-color:var(--sage);color:var(--panel)}
+.tile.on span{color:var(--sage)}
+.hab{display:grid;grid-template-columns:110px repeat(7,minmax(0,1fr)) 64px;gap:6px;align-items:center;padding:6px 0}
+.hab.hd{font-size:13px;color:var(--muted);font-weight:600;text-align:center;padding:0}
+.hab .hn{font-weight:600;font-size:15px;text-align:left}
+.hab .hc{font-size:14px;color:var(--muted);text-align:right;white-space:nowrap}
+.dot{width:100%;max-width:26px;aspect-ratio:1;border-radius:50%;background:var(--line);justify-self:center}
+.dot.on{background:var(--sage)}
+.dot.fut{background:transparent;border:1px dashed var(--line)}
+.dot.cur{outline:2px solid var(--blue);outline-offset:2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.cal .wd{font-size:13px;color:var(--muted);text-align:center;font-weight:600}
+.cd{aspect-ratio:1;border-radius:8px;border:0;font-size:13px;display:grid;place-items:center;background:var(--panel2);color:var(--ink);padding:0;min-height:0}
+.cd.l1{background:color-mix(in srgb,var(--sage) 22%,var(--panel))}
+.cd.l2{background:color-mix(in srgb,var(--sage) 45%,var(--panel))}
+.cd.l3{background:color-mix(in srgb,var(--sage) 70%,var(--panel))}
+.cd.l4{background:var(--sage);color:var(--panel);font-weight:700}
+.cd.cur{outline:2px solid var(--blue);outline-offset:1px}
+.app:not(.ph) .cd{aspect-ratio:auto;height:38px}
+.cd:disabled{opacity:.35;cursor:default}
+.cd.pad{visibility:hidden}
+.ph .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ph .tile{min-height:104px;padding:14px}
+.ph .tile b{font-size:19px}
+.ph .hab{grid-template-columns:78px repeat(7,minmax(0,1fr)) 52px;gap:4px}
+.ph .hab .hn{font-size:14px}
+
 .scroll{overflow-x:auto}
 input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:44px;line-height:1.2}
 input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left}
@@ -323,7 +357,7 @@ const KEY="goal-tracker-2027-v2",OLDKEY="goal-tracker-2027-v1";
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 const MS=MONTHS.map(m=>m.slice(0,3));
 const FIRST=["Captivate","The Mom Test","Co-Intelligence","The Psychology of Money"];
-const TABS=[["dashboard","Dashboard","var(--blue)"],["mind","Mind","#6b8fb0"],["body","Body","var(--amber)"],["soul","Soul","#8a7bb5"],["marriage","Marriage","var(--rose)"],["finance","Finance","var(--sage)"],["projects","Projects","#4f7f9a"],["experiences","Experiences","#c08a5a"]];
+const TABS=[["today","Today","var(--sage)"],["dashboard","Dashboard","var(--blue)"],["mind","Mind","#6b8fb0"],["body","Body","var(--amber)"],["soul","Soul","#8a7bb5"],["marriage","Marriage","var(--rose)"],["finance","Finance","var(--sage)"],["projects","Projects","#4f7f9a"],["experiences","Experiences","#c08a5a"]];
 const GATES=[
  {id:"demand",t:"Customer discovery",d:"Do plumbers, electricians, and HVAC shops have a real, frequent review problem they'd pay to fix?",items:["Talk with at least 10 trade business owners","Learn how they ask for reviews today, and what annoys them","Ask what they pay for now and what they'd pay to change it","Find 2–3 who'd try a pilot"]},
  {id:"workflow",t:"Workflow choice",d:"Version 1 is either manual (tradesperson enters name and number, taps Send) or automatic (needs job, scheduling, invoicing or field-service integrations). These are different scopes.",items:["Decide whether v1 is manual send or automatic","If automatic: list which job-management tools target customers use","Write down exactly what v1 does and doesn't do"]},
@@ -428,7 +462,7 @@ const W=()=>ALLW[wi()];
 const days=w=>{const o=[];const d=new Date(w.s);while(d<=w.e){o.push(new Date(d));d.setDate(d.getDate()+1)}return o};
 const wlabel=w=>fmt(w.s)+" – "+fmt(w.e);
 const quarter=w=>"Q"+(Math.floor(w.s.getMonth()/3)+1);
-const dailyOf=k=>S.daily[k]||{m:false,d:false};
+const dailyOf=k=>S.daily[k]||{m:false,d:false,r:false,x:false};
 const weekly=i=>{const k=ALLW[i].key;return S.weekly[k]||(S.weekly[k]={marriage:false,mNote:"",note:""})};
 const wc=(w,t)=>days(w).filter(d=>dailyOf(dk(d))[t]).length;
 const yearCount=t=>Object.keys(S.daily).filter(k=>S.daily[k][t]&&k.startsWith("2027")).length;
@@ -488,7 +522,7 @@ function pDashboard(){const w=W(),i=wi(),wk=weekly(i),n=days(w).length,cb=curBoo
  '<div class="card"><h3>Quarter map</h3><div class="qs" style="margin-top:8px">'+Q.map(x=>'<div class="q'+(x[0]===q?" on":"")+'"><b>'+x[0]+'</b> · '+x[1]+'<ul>'+x[2].map(t=>"<li>"+t+"</li>").join("")+'</ul></div>').join("")+'</div></div></div>'+
  '<div class="card"><div class="row"><div><h3>Ramp-up and 2027 timeline</h3><p class="sm">Annual and quarterly milestones only. Daily habits stay in the weekly check-in. The shaded first column is the ramp-up; the red line marks the selected week.</p></div><span class="pill">Nov 28 – Dec 31, 2027</span></div><div class="gw" style="margin-top:12px">'+gantt()+'</div><p class="sm" style="margin-top:10px">Dashed bars are conditional: Vouch steps after Q1 depend on a Go decision; finance targets after Jan 2 are set once the Rocket Money data is reviewed.</p></div>'}
 function momentum(full){const d=daysTo2027(),b=S.books[0],bp=b.done?100:b.progress;
- const items=[["Headspace",rampCount("m")+"d"],["Devotion",rampCount("d")+"d"],["Quality time",rampMarriage()+"/"+RAMP.length],["Weigh-ins",rampWeighins()],[b.title,bp+"%"]];
+ const items=[["Headspace",rampCount("m")+"d"],["Devotion",rampCount("d")+"d"],["Read",rampCount("r")+"d"],["Move",rampCount("x")+"d"],["Quality time",rampMarriage()+"/"+RAMP.length],["Weigh-ins",rampWeighins()],[b.title,bp+"%"]];
  if(!full)return '<div class="call sage" style="margin:0 0 16px">You came into 2027 with '+plural(rampCount("m"),"Headspace day")+', '+plural(rampCount("d"),"devotion day")+' and '+plural(rampMarriage(),"quality-time week")+' from the ramp-up.</div>';
  return '<div class="card mom"><div class="row" style="align-items:flex-end"><div><h3>Ramp-up momentum</h3><p class="sm">Nov 28 – Dec 31. Counted separately, so your 2027 totals start clean on Jan 1.</p></div><div style="text-align:right"><div class="big">'+d+'</div><div class="sm">'+(d===1?"day":"days")+' to 2027</div></div></div><div class="momg">'+items.map(x=>'<div class="it"><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>').join("")+'</div></div>'}
 function gantt(){const cb=curBook(),dec=S.vouch.decision;
@@ -519,7 +553,7 @@ function pMind(){const cb=curBook(),now2027=today.getFullYear()===2027;
 function pBody(){const mn=num(S.weight.min),mx=num(S.weight.max),es=S.weight.entries.slice().sort((a,b)=>a.date.localeCompare(b.date));const lw=es[es.length-1],fw=es[0];
  const inR=lw&&mn!=null&&mx!=null?(lw.lb>=mn&&lw.lb<=mx):null;
  return '<div class="head"><div><h2>Body</h2><p class="intro">Weight maintenance and trend only.</p></div><span class="pill amber">Workout plan kept separately</span></div>'+
- '<div class="call amber" style="margin-top:0;margin-bottom:16px">Your workout plan lives in its own tracker. This tab doesn\'t track workouts or sessions.</div>'+
+ '<div class="call amber" style="margin-top:0;margin-bottom:16px">Your workout plan lives in its own tracker. The daily Move check-off is on Today; this tab tracks weight only.</div>'+
  '<div class="g2"><div class="card"><h3>Maintenance range</h3><p class="sm">Optional. Set it when you\'ve chosen a range that makes sense for you.</p><div class="g2" style="margin-bottom:0"><div><label class="f" for="wMin">Low end (lb)</label><input type="number" id="wMin" min="0" step="0.1" value="'+esc(S.weight.min)+'" placeholder="Not set"></div><div><label class="f" for="wMax">High end (lb)</label><input type="number" id="wMax" min="0" step="0.1" value="'+esc(S.weight.max)+'" placeholder="Not set"></div></div><div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-act="range">Save range</button><button type="button" class="btn" data-act="rangeclear">Clear</button></div><div class="call">'+(mn!=null&&mx!=null?"Range: "+mn+"–"+mx+" lb":"Range not set")+'</div></div>'+
  '<div class="card"><h3>Add a weigh-in</h3><p class="sm">Weekly is plenty to see a trend.</p><div class="wentry"><div><label class="f" for="wDate">Date</label><input type="date" id="wDate" value="'+TODAY+'"></div><div><label class="f" for="wVal">Weight (lb)</label><input type="number" id="wVal" min="0" step="0.1" placeholder="e.g. 182.4"></div><button type="button" class="btn pri" data-act="addw" id="addWeight">Add</button></div>'+
  (lw?'<div class="lst" style="margin-top:14px"><div class="it"><span>Latest</span><strong>'+esc(lw.lb)+' lb</strong></div><div class="it"><span>Change since first entry</span><strong>'+(es.length>1?((lw.lb-fw.lb>0?"+":"")+(lw.lb-fw.lb).toFixed(1)+" lb"):"—")+'</strong></div>'+(inR!=null?'<div class="it"><span>Range</span><span class="pill '+(inR?"sage":"amber")+'">'+(inR?"In range":"Outside range")+'</span></div>':"")+'</div>':"")+'</div></div>'+
@@ -605,7 +639,35 @@ function pExperiences(){const cm=today.getFullYear()===2027?today.getMonth():-1;
  '<div class="ec'+(S.rampExp.title&&S.rampExp.date?" done":"")+'" style="margin-bottom:12px"><div class="row"><span class="mn">Dec 2026 bonus</span><span class="pill plain">Not in the 12</span></div><div class="g2" style="margin:0"><input type="text" id="rexT" data-bind="rampExp.title" data-rr="1" value="'+esc(S.rampExp.title)+'" placeholder="A new thing before 2027" aria-label="Ramp-up experience"><input type="date" id="rexD" data-bind="rampExp.date" data-rr="1" value="'+esc(S.rampExp.date)+'" min="'+RAMP_START+'" max="2026-12-31" aria-label="Date"></div><textarea data-bind="rampExp.note" placeholder="A memory or note" aria-label="Note">'+esc(S.rampExp.note)+'</textarea><label class="chk"><input type="checkbox" id="rexS" data-bind="rampExp.shared" data-rr="1" '+(S.rampExp.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>'+'<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
  '<div class="card" style="margin-top:16px"><h3>Year reflection</h3><textarea id="expNotes" data-bind="expNotes" placeholder="What did trying new things teach you?">'+esc(S.expNotes)+'</textarea></div>'}
 
-const PAGES={dashboard:pDashboard,mind:pMind,body:pBody,soul:pSoul,marriage:pMarriage,finance:pFinance,projects:pProjects,experiences:pExperiences};
+const HAB=[["m","Headspace","10 minutes"],["d","Devotion","Scripture, prayer, Bible app"],["r","Read","10+ minutes"],["x","Move","Weights or run"]];
+let vday=null;
+const addDays=(k,n)=>{const d=pd(k);d.setDate(d.getDate()+n);return dk(d)};
+const weekOfKey=k=>ALLW.find(w=>k>=dk(w.s)&&k<=dk(w.e));
+function last30(t){const start=addDays(TODAY,-29)>RAMP_START?addDays(TODAY,-29):RAMP_START;let n=0,tot=0;for(let k=start;k<=TODAY;k=addDays(k,1)){tot++;if(dailyOf(k)[t])n++}return [n,tot]}
+function pToday(){const k=vday||TODAY,day=pd(k),v=dailyOf(k),done=HAB.filter(h=>v[h[0]]).length,wk=weekOfKey(k),isToday=k===TODAY;
+ const phase=wk?(wk.ramp?"Ramp-up · "+daysTo2027()+" days to 2027":wk.label+" · "+quarter(wk)):"";
+ const rem=[];if(wk){const wi2=ALLW.indexOf(wk);
+  if(!marriedWeek(wi2))rem.push(["marriage","Quality time with your wife","Not logged this week yet"]);
+  if(!S.weight.entries.some(e=>e.date>=dk(wk.s)&&e.date<=dk(wk.e)))rem.push(["body","Weekly weigh-in","No weigh-in this week yet"]);
+  const ex=day.getFullYear()<2027?S.rampExp:S.exp[day.getMonth()];if(!(ex.title&&ex.date))rem.push(["experiences",day.getFullYear()<2027?"December bonus experience":MONTHS[day.getMonth()]+" new experience","Not logged yet"]);}
+ const wdays=wk?days(wk):[];
+ const dots=t=>wdays.map(d=>{const dd=dk(d);return '<div class="dot'+(dd>TODAY?" fut":dailyOf(dd)[t]?" on":"")+(dd===k?" cur":"")+'" title="'+fmt(d,{weekday:"short",month:"short",day:"numeric"})+'"></div>'}).join("");
+ const nl=wdays.length?(wdays[0].getDay()+6)%7:0,nt=Math.max(0,7-nl-wdays.length),blank=n=>Array.from({length:n},()=>'<div></div>').join("");
+ const lead=blank(nl),trail=blank(nt);
+ const y=day.getFullYear(),m=day.getMonth(),first=new Date(y,m,1,12),dim=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7;
+ let cal='<div class="cal">'+["M","T","W","T","F","S","S"].map(x=>'<div class="wd">'+x+'</div>').join("")+Array.from({length:off},()=>'<div class="cd pad"></div>').join("");
+ for(let dnum=1;dnum<=dim;dnum++){const dd=dk(new Date(y,m,dnum,12));const c=HAB.filter(h=>dailyOf(dd)[h[0]]).length;const dis=dd>TODAY||dd<RAMP_START;
+  cal+='<button type="button" class="cd l'+(dis?0:c)+(dd===k?" cur":"")+'" data-act="vday" data-k="'+dd+'" '+(dis?"disabled":"")+' aria-label="'+fmt(pd(dd),{month:"short",day:"numeric"})+': '+c+' of 4">'+dnum+'</button>'}
+ cal+='</div>';
+ return '<div class="head"><div><h2>'+(isToday?"Today":fmt(day,{weekday:"long"}))+'</h2><p class="intro">'+fmt(day,{weekday:"long",month:"long",day:"numeric"})+(phase?" · "+phase:"")+'</p></div><div class="tdnav"><button type="button" class="btn" data-act="vstep" data-d="-1" aria-label="Previous day" '+(k<=RAMP_START?"disabled":"")+'>‹</button><button type="button" class="btn" data-act="vtoday" '+(isToday?"disabled":"")+'>Today</button><button type="button" class="btn" data-act="vstep" data-d="1" aria-label="Next day" '+(isToday?"disabled":"")+'>›</button></div></div>'+
+ '<div class="tiles">'+HAB.map(h=>'<button type="button" class="tile'+(v[h[0]]?" on":"")+'" data-act="day" data-k="'+k+'" data-t="'+h[0]+'" aria-pressed="'+!!v[h[0]]+'"><i>✓</i><b>'+h[1]+'</b><span>'+(v[h[0]]?"Done":h[2])+'</span></button>').join("")+'</div>'+
+ '<div class="card"><div class="row"><h3>'+done+' of 4 '+(isToday?"today":"on "+fmt(day))+'</h3><span class="pill '+(done===4?"sage":"plain")+'">'+(done===4?"All done":4-done+" to go")+'</span></div>'+bar(done/4,"sage")+
+ (rem.length?'<div class="lst" style="margin-top:14px">'+rem.map(r=>'<a class="it" href="#'+r[0]+'" data-tab="'+r[0]+'" style="text-decoration:none;color:inherit"><span class="grow"><strong>'+r[1]+'</strong><br><span class="sm">'+r[2]+'</span></span><span class="pill plain">Open</span></a>').join("")+'</div>':'<p class="sm" style="margin-top:12px">This week\'s quality time, weigh-in and monthly experience are all logged.</p>')+'</div>'+
+ '<div class="g2"><div class="card"><h3>This week</h3><p class="sm">'+(wk?wk.label+" · "+wlabel(wk):"")+' · last 30 days on the right</p><div class="hab hd" style="margin-top:8px"><span></span>'+["M","T","W","T","F","S","S"].map(x=>'<span>'+x+'</span>').join("")+'<span class="hc">30 days</span></div>'+
+  HAB.map(h=>{const l=last30(h[0]);return '<div class="hab"><span class="hn">'+h[1]+'</span>'+lead+dots(h[0])+trail+'<span class="hc">'+l[0]+' / '+l[1]+'</span></div>'}).join("")+'<p class="sm" style="margin-top:8px">No streaks. A missed day just dips the 30-day count, and it recovers.</p></div>'+
+ '<div class="card"><div class="row"><h3>'+MONTHS[m]+' '+y+'</h3><span class="pill plain">Darker = more done</span></div><div style="margin-top:10px">'+cal+'</div><p class="sm" style="margin-top:8px">Tap a past day to catch up on it.</p></div></div>'}
+
+const PAGES={today:pToday,dashboard:pDashboard,mind:pMind,body:pBody,soul:pSoul,marriage:pMarriage,finance:pFinance,projects:pProjects,experiences:pExperiences};
 
 /* ---------- layout + render ---------- */
 function applyView(){const app=$("app"),narrow=window.innerWidth<760;const eff=S.view==="phone"||(S.view!=="laptop"&&narrow)?"phone":"laptop";
@@ -619,8 +681,8 @@ function render(){applyView();
  if(tab==="finance"){budgetTotals();payoff()}
  const f=$("wfig");if(f){ro.observe(f);drawWeight()}
  status()}
-function go(t){if(!PAGES[t])t="dashboard";if(t!==tab){tab=t;render();window.scrollTo(0,0)}const n=$("nav").querySelector('[data-tab="'+t+'"]');if(n&&n.scrollIntoView&&$("app").classList.contains("ph"))n.scrollIntoView({inline:"center",block:"nearest"})}
-function fromHash(){const h=(location.hash||"").slice(1);return PAGES[h]?h:"dashboard"}
+function go(t){if(!PAGES[t])t="today";if(t!==tab){tab=t;render();window.scrollTo(0,0)}const n=$("nav").querySelector('[data-tab="'+t+'"]');if(n&&n.scrollIntoView&&$("app").classList.contains("ph"))n.scrollIntoView({inline:"center",block:"nearest"})}
+function fromHash(){const h=(location.hash||"").slice(1);return PAGES[h]?h:"today"}
 window.addEventListener("hashchange",()=>go(fromHash()));
 window.addEventListener("resize",()=>{if(S.view==="auto"){const was=$("app").classList.contains("ph");applyView();if(was!==$("app").classList.contains("ph"))drawWeight()}});
 
@@ -646,6 +708,9 @@ document.addEventListener("click",e=>{const nav=e.target.closest("a[data-tab]");
  if(a==="view"){S.view=b.dataset.v;persistLocal();render();return}
  if(a==="wk"){S.wk=Math.max(0,Math.min(ALLW.length-1,wi()+Number(b.dataset.d)));persistLocal();render();return}
  if(a==="wknow"){S.wk=null;persistLocal();render();return}
+ if(a==="vstep"){const n=addDays(vday||TODAY,Number(b.dataset.d));vday=n>=TODAY?null:(n<RAMP_START?RAMP_START:n);render();return}
+ if(a==="vtoday"){vday=null;render();return}
+ if(a==="vday"){vday=b.dataset.k===TODAY?null:b.dataset.k;render();window.scrollTo(0,0);return}
  if(a==="day"){const k=b.dataset.k,t=b.dataset.t;const v=S.daily[k]||(S.daily[k]={m:false,d:false});v[t]=!v[t];persist();render();return}
  if(a==="bookdone"){const bk=S.books[b.dataset.i];bk.done=true;bk.progress=100;bk.completedAt=TODAY;persist();render();toast(bk.title+" marked done");return}
  if(a==="reopen"){const bk=S.books[b.dataset.i];bk.done=false;bk.progress=Math.min(bk.progress,95);bk.completedAt="";persist();render();toast("Reopened");return}
