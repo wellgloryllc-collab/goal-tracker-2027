@@ -171,7 +171,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue);flex:none;m
 .fig{position:relative;height:260px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig text{font:13px Inter,sans-serif;fill:var(--muted)}
-.wentry{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.wentry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
 .scrollist{max-height:320px;overflow:auto}
 /* marriage ribbon */
 .rib{display:grid;grid-template-columns:repeat(27,minmax(0,1fr));gap:4px}
@@ -224,6 +224,33 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dlg .card{max-width:640px;width:100%;margin:0}
 .dlg textarea{min-height:240px;font:13px ui-monospace,monospace}
 [hidden]{display:none!important}
+.scroll{overflow-x:auto}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:44px;line-height:1.2}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left}
+.it>span:first-child{min-width:0}
+.it .pill{max-width:58%;overflow:hidden;text-overflow:ellipsis}
+.it strong{white-space:nowrap}
+.cm{grid-template-columns:72px minmax(0,1fr)}
+.cm .pill{align-self:start;justify-content:center;width:100%}
+.momg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.ph .momg{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ph .momg .it:last-child:nth-child(odd){grid-column:1 / -1}
+.ph .wentry{grid-template-columns:minmax(0,1fr)}
+.ph .wentry .btn{grid-column:auto}
+.ph .frow{grid-template-columns:minmax(0,1fr) auto 44px;grid-template-areas:"n a a" "s s s" "c c x";row-gap:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ph .frow>:nth-child(1){grid-area:n}
+.ph .frow>:nth-child(2){grid-area:s}
+.ph .frow>:nth-child(3){grid-area:a}
+.ph .frow>:nth-child(4){grid-area:c}
+.ph .frow>:nth-child(5){grid-area:x}
+.ph .book .num{align-self:start;margin-top:2px}
+.ph .head .pill{white-space:normal}
+.ph .wk{flex-wrap:wrap}
+.ph .wk>select#weekSelect,.ph .wk>select{order:-1;flex:1 1 100%;width:100%}
+.ph .wk .btn[data-act=wk]{flex:1}
+.ph .wk .btn[data-act=wknow]{flex:2;min-height:44px}
+.ph .mom .row>div:last-child{text-align:left!important;display:flex;align-items:baseline;gap:8px}
+
 /* phone composition (auto under 760px, or forced by the Phone switch) */
 .ph.framed{max-width:440px;border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.08)}
 .ph .top{padding:14px 16px}
@@ -249,12 +276,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ph .day .tog{grid-row:1 / span 2}
 .ph .book{grid-template-columns:34px minmax(0,1fr)}
 .ph .book .bctl{grid-column:2;flex-wrap:wrap}
-.ph .wentry{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.ph .wentry .btn{grid-column:span 2}
 .ph .rib{grid-template-columns:repeat(14,minmax(0,1fr))}
-.ph .frow{grid-template-columns:minmax(0,1fr) 110px 44px;row-gap:4px}
-.ph .frow .slider{grid-column:1 / -1;grid-row:2}
-.ph .frow .amt{grid-row:1;grid-column:2}
 .ph .fhead{display:none}
 .ph .drow{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--line)}
 .ph .drow input:first-child{grid-column:1 / -1}
@@ -461,14 +483,14 @@ function pDashboard(){const w=W(),i=wi(),wk=weekly(i),n=days(w).length,cb=curBoo
   '<div class="it"><span>Latest weight</span><span class="pill plain">'+(lw?esc(lw.lb)+" lb · "+esc(fmt(pd(lw.date))):"No entry yet")+'</span></div>'+
   '<div class="it"><span>Finance setup</span><span class="pill '+(S.finance.received?"sage":"amber")+'">'+(S.finance.received?"Data received":R?"Starts Jan 2":"Jan 2 checkpoint")+'</span></div>'+
   '<div class="it"><span>Vouch Q1 gate</span><span class="pill '+(dec==="Go"?"sage":dec==="Stop"?"rose":"amber")+'">'+esc(dec)+' · '+gatesDone()+'/5</span></div>'+
-  '<div class="it"><span>'+(R?"Ramp-up bonus experience":MONTHS[w.s.getMonth()]+" experience")+'</span><span class="pill '+(exm.title&&exm.date?"sage":"plain")+'">'+(exm.title&&exm.date?esc(exm.title):"Not yet")+'</span></div></div></div></div>'+
+  '<div class="it"><span>'+(R?"Bonus experience":MONTHS[w.s.getMonth()]+" experience")+'</span><span class="pill '+(exm.title&&exm.date?"sage":"plain")+'">'+(exm.title&&exm.date?esc(exm.title):"Not yet")+'</span></div></div></div></div>'+
  '<div class="g2"><div class="card"><h3>Next milestones</h3>'+(next.length?next.map(m=>'<div class="ms"><div class="d">'+fmt(pd(m.d))+'</div><div><strong>'+esc(m.t)+'</strong><span>'+esc(m.s)+'</span></div></div>').join(""):'<div class="empty">Nothing pending from this week on.</div>')+'</div>'+
  '<div class="card"><h3>Quarter map</h3><div class="qs" style="margin-top:8px">'+Q.map(x=>'<div class="q'+(x[0]===q?" on":"")+'"><b>'+x[0]+'</b> · '+x[1]+'<ul>'+x[2].map(t=>"<li>"+t+"</li>").join("")+'</ul></div>').join("")+'</div></div></div>'+
  '<div class="card"><div class="row"><div><h3>Ramp-up and 2027 timeline</h3><p class="sm">Annual and quarterly milestones only. Daily habits stay in the weekly check-in. The shaded first column is the ramp-up; the red line marks the selected week.</p></div><span class="pill">Nov 28 – Dec 31, 2027</span></div><div class="gw" style="margin-top:12px">'+gantt()+'</div><p class="sm" style="margin-top:10px">Dashed bars are conditional: Vouch steps after Q1 depend on a Go decision; finance targets after Jan 2 are set once the Rocket Money data is reviewed.</p></div>'}
 function momentum(full){const d=daysTo2027(),b=S.books[0],bp=b.done?100:b.progress;
- const items=[["Headspace days",rampCount("m")],["Devotion days",rampCount("d")],["Quality-time weeks",rampMarriage()+" / "+RAMP.length],["Weigh-ins",rampWeighins()],[b.title,bp+"%"]];
+ const items=[["Headspace",rampCount("m")+"d"],["Devotion",rampCount("d")+"d"],["Quality time",rampMarriage()+"/"+RAMP.length],["Weigh-ins",rampWeighins()],[b.title,bp+"%"]];
  if(!full)return '<div class="call sage" style="margin:0 0 16px">You came into 2027 with '+plural(rampCount("m"),"Headspace day")+', '+plural(rampCount("d"),"devotion day")+' and '+plural(rampMarriage(),"quality-time week")+' from the ramp-up.</div>';
- return '<div class="card mom"><div class="row" style="align-items:flex-end"><div><h3>Ramp-up momentum</h3><p class="sm">Nov 28 – Dec 31. Counted separately, so your 2027 totals start clean on Jan 1.</p></div><div style="text-align:right"><div class="big">'+d+'</div><div class="sm">'+(d===1?"day":"days")+' to 2027</div></div></div><div class="lst" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'+items.map(x=>'<div class="it"><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>').join("")+'</div></div>'}
+ return '<div class="card mom"><div class="row" style="align-items:flex-end"><div><h3>Ramp-up momentum</h3><p class="sm">Nov 28 – Dec 31. Counted separately, so your 2027 totals start clean on Jan 1.</p></div><div style="text-align:right"><div class="big">'+d+'</div><div class="sm">'+(d===1?"day":"days")+' to 2027</div></div></div><div class="momg">'+items.map(x=>'<div class="it"><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>').join("")+'</div></div>'}
 function gantt(){const cb=curBook(),dec=S.vouch.decision;
  const yf=d=>{const t=pd(d),y=t.getFullYear(),m=t.getMonth();let f;if(y<2027)f=m<11?0:(t.getDate()-1)/31;else{const dim=new Date(y,m+1,0).getDate();f=1+m+(t.getDate()-1)/dim}return f/13};
  const B=(s,e,l,c,tt)=>'<div class="gb '+c+'" style="left:calc('+((s+1)/13*100)+'% + 2px);width:calc('+((e-s)/13*100)+'% - 4px)" title="'+esc(tt||l)+'">'+esc(l)+'</div>';
@@ -542,7 +564,7 @@ function pFinance(){const f=S.finance;
  return head+check+'<div class="card"><h3>Monthly budget</h3><div class="g2" style="margin-bottom:0"><div><label class="f" for="finIncome">Monthly take-home income ($)</label><input type="number" id="finIncome" min="0" step="1" data-bind="finance.income" data-live="budget" value="'+esc(f.income)+'" placeholder="Enter after data review"></div><div><label class="f" for="finMonth">Budget month</label><input type="month" id="finMonth" data-bind="finance.month" data-live="debts" value="'+esc(f.month)+'" min="2027-01" max="2027-12"></div></div>'+
  '<div class="row" style="margin-top:16px"><h3>Categories</h3><button type="button" class="btn sm" data-act="addcat" id="addCat">Add category</button></div>'+
  (f.cats.length?'<div class="frow fhead"><span>Category</span><span class="slider">Planned (slide)</span><span class="amt">Planned</span><span>Actual ($)</span><span></span></div>':"")+
- '<div id="cats">'+(f.cats.length?f.cats.map((c,i)=>{const mx=Math.max(num(f.income)||0,(num(c.planned)||0)*1.5,500);return '<div class="frow"><input type="text" data-bind="finance.cats.'+i+'.name" value="'+esc(c.name)+'" placeholder="Category" aria-label="Category name"><input class="slider" type="range" min="0" max="'+Math.ceil(mx/10)*10+'" step="10" data-bind="finance.cats.'+i+'.planned" data-live="budget" value="'+(num(c.planned)||0)+'" aria-label="Planned amount"><span class="amt" id="amt'+i+'">'+money(num(c.planned))+'</span><input type="number" min="0" data-bind="finance.cats.'+i+'.actual" data-live="budget" value="'+esc(c.actual)+'" placeholder="Actual" aria-label="Actual amount"><button type="button" class="btn sm x" data-act="delcat" data-i="'+i+'" aria-label="Remove category">×</button></div>'}).join(""):'<div class="empty">No categories yet. Add them after reviewing your real spending.</div>')+'</div>'+
+ '<div id="cats">'+(f.cats.length?f.cats.map((c,i)=>{const mx=Math.max(num(f.income)||0,(num(c.planned)||0)*1.5,500);return '<div class="frow"><input type="text" data-bind="finance.cats.'+i+'.name" value="'+esc(c.name)+'" placeholder="Category" aria-label="Category name"><input class="slider" type="range" min="0" max="'+Math.ceil(mx/10)*10+'" step="10" data-bind="finance.cats.'+i+'.planned" data-live="budget" value="'+(num(c.planned)||0)+'" aria-label="Planned amount"><span class="amt" id="amt'+i+'">'+money(num(c.planned))+'</span><input type="number" min="0" data-bind="finance.cats.'+i+'.actual" data-live="budget" value="'+esc(c.actual)+'" placeholder="Actual $" aria-label="Actual amount"><button type="button" class="btn sm x" data-act="delcat" data-i="'+i+'" aria-label="Remove category">×</button></div>'}).join(""):'<div class="empty">No categories yet. Add them after reviewing your real spending.</div>')+'</div>'+
  '<div class="lst" id="btot" style="margin-top:12px"></div></div>'+
  '<div class="card"><div class="row"><h3>Debt payoff plan</h3><button type="button" class="btn sm" data-act="adddebt" id="addDebt">Add debt</button></div>'+
  (f.debts.length?'<div class="drow fhead"><span>Debt</span><span>Balance $</span><span>APR %</span><span>Minimum $</span><span>Planned $/mo</span><span></span></div>':"")+
@@ -553,7 +575,7 @@ function budgetTotals(){const f=S.finance,el=$("btot");if(!el)return;f.cats.forE
  const P=f.cats.reduce((s,c)=>s+(num(c.planned)||0),0),A=f.cats.reduce((s,c)=>s+(num(c.actual)||0),0),hasA=f.cats.some(c=>num(c.actual)!=null),I=num(f.income);
  let h='<div class="it"><span>Planned total</span><strong>'+money(P)+'</strong></div>';
  if(hasA)h+='<div class="it"><span>Actual total</span><strong>'+money(A)+'</strong></div>';
- if(I!=null){const left=I-P;h+='<div class="it"><span>Planned vs income</span><span class="pill '+(left>=0?"sage":"rose")+'">'+(left>=0?money(left)+" unallocated":money(-left)+" over income")+'</span></div>'}else h+='<div class="it"><span>Planned vs income</span><span class="pill plain">Enter income to compare</span></div>';
+ if(I!=null){const left=I-P;h+='<div class="it"><span>Planned vs income</span><span class="pill '+(left>=0?"sage":"rose")+'">'+(left>=0?money(left)+" left":money(-left)+" over")+'</span></div>'}else h+='<div class="it"><span>Planned vs income</span><span class="pill plain">Enter income to compare</span></div>';
  el.innerHTML=h}
 function payoff(){const el=$("payoff");if(!el)return;const f=S.finance;const ds=f.debts.map(d=>({name:d.name||"Unnamed debt",b:num(d.balance),r:num(d.apr),m:num(d.min),p:num(d.payment)})).filter(d=>d.b!=null&&d.b>0);
  if(!ds.length){el.innerHTML="";return}
@@ -563,7 +585,7 @@ function payoff(){const el=$("payoff");if(!el)return;const f=S.finance;const ds=
   const warn=d.m!=null&&d.p!=null&&d.p<d.m?' <span class="pill rose">Below minimum</span>':"";
   return '<tr><td>'+(k+1)+'. '+esc(d.name)+warn+'</td><td class="n">'+money(d.b)+'</td><td class="n">'+(d.r!=null?esc(d.r)+"%":"—")+'</td><td class="n">'+(d.p!=null?money(d.p):"—")+'</td><td class="n">'+esc(res)+'</td></tr>'}).join("");
  const tot=ds.reduce((s,d)=>s+d.b,0),pay=ds.reduce((s,d)=>s+(d.p||0),0);
- el.innerHTML='<table><thead><tr><th>Order</th><th class="n">Balance</th><th class="n">APR</th><th class="n">Planned</th><th class="n">Payoff at planned rate</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="n">'+money(tot)+'</th><th></th><th class="n">'+money(pay)+'</th><th class="n sm">Each debt on its own payment</th></tr></tfoot></table>'}
+ el.innerHTML='<table><thead><tr><th>Order</th><th class="n">Balance</th><th class="n">APR</th><th class="n">Planned</th><th class="n">Payoff</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="n">'+money(tot)+'</th><th></th><th class="n">'+money(pay)+'</th><th></th></tr></tfoot></table>'}
 
 function pProjects(){const v=S.vouch,dec=v.decision;
  const dt={Undecided:"No build commitment has been made.",Go:"Proceed only within the scope the completed gates support.",Defer:"Keep the idea open. Note what evidence or timing is missing.",Stop:"A valid outcome. Write down why and carry the learning forward."}[dec];
@@ -580,7 +602,7 @@ const openGates=new Set();
 
 function pExperiences(){const cm=today.getFullYear()===2027?today.getMonth():-1;
  return '<div class="head"><div><h2>New experiences</h2><p class="intro">One new activity, place, or experience each month. Mark it shared and it also counts as that week\'s marriage quality time.</p></div><span class="pill sage">'+expDone()+' / 12</span></div>'+
- '<div class="ec'+(S.rampExp.title&&S.rampExp.date?" done":"")+'" style="margin-bottom:12px"><div class="row"><span class="mn">December 2026 · ramp-up bonus</span><span class="pill plain">Not part of the 12</span></div><div class="g2" style="margin:0"><input type="text" id="rexT" data-bind="rampExp.title" data-rr="1" value="'+esc(S.rampExp.title)+'" placeholder="A new thing before 2027" aria-label="Ramp-up experience"><input type="date" id="rexD" data-bind="rampExp.date" data-rr="1" value="'+esc(S.rampExp.date)+'" min="'+RAMP_START+'" max="2026-12-31" aria-label="Date"></div><textarea data-bind="rampExp.note" placeholder="A memory or note" aria-label="Note">'+esc(S.rampExp.note)+'</textarea><label class="chk"><input type="checkbox" id="rexS" data-bind="rampExp.shared" data-rr="1" '+(S.rampExp.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>'+'<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
+ '<div class="ec'+(S.rampExp.title&&S.rampExp.date?" done":"")+'" style="margin-bottom:12px"><div class="row"><span class="mn">Dec 2026 bonus</span><span class="pill plain">Not in the 12</span></div><div class="g2" style="margin:0"><input type="text" id="rexT" data-bind="rampExp.title" data-rr="1" value="'+esc(S.rampExp.title)+'" placeholder="A new thing before 2027" aria-label="Ramp-up experience"><input type="date" id="rexD" data-bind="rampExp.date" data-rr="1" value="'+esc(S.rampExp.date)+'" min="'+RAMP_START+'" max="2026-12-31" aria-label="Date"></div><textarea data-bind="rampExp.note" placeholder="A memory or note" aria-label="Note">'+esc(S.rampExp.note)+'</textarea><label class="chk"><input type="checkbox" id="rexS" data-bind="rampExp.shared" data-rr="1" '+(S.rampExp.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>'+'<div class="eg">'+S.exp.map((x,i)=>'<div class="ec'+(x.title&&x.date?" done":"")+(i===cm?" now":"")+'"><div class="row"><span class="mn">'+MONTHS[i]+'</span>'+(x.title&&x.date?'<span class="pill sage">Done</span>':"")+'</div><input type="text" id="expT'+i+'" data-bind="exp.'+i+'.title" data-rr="1" value="'+esc(x.title)+'" placeholder="One new thing" aria-label="'+MONTHS[i]+' experience"><input type="date" id="expD'+i+'" data-bind="exp.'+i+'.date" data-rr="1" value="'+esc(x.date)+'" min="'+dk(new Date(2027,i,1,12))+'" max="'+dk(new Date(2027,i+1,0,12))+'" aria-label="Date"><textarea data-bind="exp.'+i+'.note" placeholder="A memory or note" aria-label="Note">'+esc(x.note)+'</textarea><label class="chk"><input type="checkbox" id="expS'+i+'" data-bind="exp.'+i+'.shared" data-rr="1" '+(x.shared?"checked":"")+'><span>Shared with my wife · counts for Marriage that week</span></label></div>').join("")+'</div>'+
  '<div class="card" style="margin-top:16px"><h3>Year reflection</h3><textarea id="expNotes" data-bind="expNotes" placeholder="What did trying new things teach you?">'+esc(S.expNotes)+'</textarea></div>'}
 
 const PAGES={dashboard:pDashboard,mind:pMind,body:pBody,soul:pSoul,marriage:pMarriage,finance:pFinance,projects:pProjects,experiences:pExperiences};
